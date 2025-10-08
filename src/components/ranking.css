@@ -1,0 +1,25 @@
+/* Estilos para el componente de ranking */
+
+/* Efecto de brillo para el título */
+.drop-shadow-glow {
+  text-shadow: 0 0 10px rgba(255, 255, 255, 0.7),
+              0 0 20px rgba(124, 58, 237, 0.5),
+              0 0 30px rgba(124, 58, 237, 0.3);
+}
+
+/* Animación para las filas destacadas */
+@keyframes pulse {
+  0% {
+    background-color: rgba(79, 70, 229, 0.1);
+  }
+  50% {
+    background-color: rgba(79, 70, 229, 0.2);
+  }
+  100% {
+    background-color: rgba(79, 70, 229, 0.1);
+  }
+}
+
+.top-rank {
+  animation: pulse 3s infinite;
+}

@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.ico" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Timonela</title>
+    
+    <!-- Preload critical fonts -->
+    <link rel="preload" href="/fonts/Anton/Anton-Regular.ttf" as="font" type="font/truetype" crossorigin>
+    <link rel="preload" href="/fonts/Luckiest_Guy/LuckiestGuy-Regular.ttf" as="font" type="font/truetype" crossorigin>
+    <link rel="preload" href="/fonts/prater-sans/Prater Sans Regular.otf" as="font" type="font/opentype" crossorigin>
+    
+    <!-- Critical CSS inline to prevent FOUC -->
+    <style>
+      /* Critical styles to prevent FOUC */
+      #root {
+        min-height: 100vh;
+        font-family: system-ui, -apple-system, sans-serif;
+      }
+      
+      /* Hide content until fonts and styles are loaded */
+      .loading-hidden {
+        visibility: hidden;
+      }
+      
+      /* Loading spinner for better UX */
+      .loading-spinner {
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        width: 40px;
+        height: 40px;
+        border: 4px solid #f3f3f3;
+        border-top: 4px solid #3498db;
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+        z-index: 9999;
+      }
+      
+      @keyframes spin {
+        0% { transform: translate(-50%, -50%) rotate(0deg); }
+        100% { transform: translate(-50%, -50%) rotate(360deg); }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Loading spinner shown until app is ready -->
+    <div id="loading-spinner" class="loading-spinner"></div>
+    
+    <div id="root" class="loading-hidden"></div>
+    <script type="module" src="/src/main.tsx"></script>
+    
+    <!-- Script to handle FOUC prevention -->
+    <script>
+      // Hide loading spinner and show content when everything is loaded
+      document.addEventListener('DOMContentLoaded', function() {
+        // Wait for fonts to load
+        document.fonts.ready.then(function() {
+          const root = document.getElementById('root');
+          const spinner = document.getElementById('loading-spinner');
+          
+          // Small delay to ensure all styles are applied
+          setTimeout(() => {
+            root.classList.remove('loading-hidden');
+            if (spinner) spinner.style.display = 'none';
+          }, 100);
+        });
+      });
+    </script>
+  </body>
+</html>

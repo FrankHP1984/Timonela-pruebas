@@ -1,0 +1,249 @@
+// filepath: d:\timonela\src\contexts\AuthContext.tsx
+import { createContext, useContext, useEffect, useState } from 'react'
+import { User } from '@supabase/supabase-js'
+import { AuthRepository } from '@/repositories/auth.repository'
+import type { Database } from '@/types/supabase'
+
+type Profile = Database['public']['Tables']['profiles']['Row']
+type Student = Database['public']['Tables']['students']['Row']
+type Admin = Database['public']['Tables']['admins']['Row']
+type SuperAdmin = Database['public']['Tables']['superadmins']['Row']
+
+interface AuthContextType {
+  user: User | null
+  profile: Profile | null
+  studentProfile: Student | null
+  adminProfile: Admin | null
+  superAdminProfile: SuperAdmin | null
+  isLoading: boolean
+  signIn: (email: string, password: string) => Promise<{ error: Error | null }>
+  signUp: (email: string, password: string) => Promise<{ error: Error | null }>
+  signOut: () => Promise<void>
+  isEmailVerified: () => Promise<boolean>
+  createUserProfile: (profile: { name: string; last_name: string; username: string }) => Promise<{ error: Error | null }>
+  resendConfirmationEmail: (email: string) => Promise<{ error: Error | null }>
+}
+
+const AuthContext = createContext<AuthContextType | undefined>(undefined)
+
+export function AuthProvider({ children }: { children: React.ReactNode }) {
+  const [user, setUser] = useState<User | null>(null)
+  const [profile, setProfile] = useState<Profile | null>(null)
+  const [studentProfile, setStudentProfile] = useState<Student | null>(null)
+  const [adminProfile, setAdminProfile] = useState<Admin | null>(null)
+  const [superAdminProfile, setSuperAdminProfile] = useState<SuperAdmin | null>(null)
+  const [isLoading, setIsLoading] = useState(true)
+  const authRepository = new AuthRepository()
+
+  useEffect(() => {
+    // Initialize auth state
+    const initializeAuth = async () => {
+      try {
+        const { data: sessionData } = await authRepository.getSession()
+        const session = sessionData
+
+        if (session) {
+          setUser(session.user)
+          
+          // Get user profile
+          const { data: userProfile } = await authRepository.getById(session.user.id)
+          setProfile(userProfile || null)
+          
+          // If profile exists, fetch role-specific profile
+          if (userProfile) {
+            // Reset all profiles
+            setStudentProfile(null)
+            setAdminProfile(null)
+            setSuperAdminProfile(null)
+            
+            // If profile exists and is a student, fetch student profile
+            if (userProfile?.role === 'student') {
+              const { data: studentData } = await authRepository.getStudentById(session.user.id)
+              setStudentProfile(studentData)
+            }
+
+            // If profile exists and is an admin, fetch admin profile
+            if (userProfile?.role === 'admin') {
+              const { data: adminData } = await authRepository.getAdminById(session.user.id)
+              setAdminProfile(adminData)
+            }
+
+            // If profile exists and is a superadmin, fetch superadmin profile
+            if (userProfile?.role === 'superadmin') {
+              const { data: superAdminData } = await authRepository.getSuperadminById(session.user.id)
+              setSuperAdminProfile(superAdminData)
+            }
+          }
+        }
+      } catch (error) {
+        console.error('Error initializing auth:', error)
+      } finally {
+        setIsLoading(false)
+      }
+    }
+
+    initializeAuth()
+
+    // Subscribe to auth state changes
+    const { data: authListener } = authRepository.onAuthStateChange((_event, session) => {
+      if (!session) {
+        // User has signed out
+        setUser(null)
+        setProfile(null)
+        setStudentProfile(null)
+        setAdminProfile(null)
+        setSuperAdminProfile(null)
+      } else {
+        // User has signed in
+        setUser(session.user)
+      }
+    })
+
+    return () => {
+      // Clean up subscription
+      authListener?.unsubscribe()
+    }
+  }, [])
+
+  const signIn = async (email: string, password: string) => {
+    try {
+      const { error, data: userData } = await authRepository.signIn(email, password)
+      
+      if (error) throw error
+      
+      if (userData) {
+        setUser(userData)
+        
+        // Get user profile
+        const { data: userProfile } = await authRepository.getById(userData.id)
+        setProfile(userProfile || null)
+        
+        // Reset all profiles
+        setStudentProfile(null)
+        setAdminProfile(null)
+        setSuperAdminProfile(null)
+        
+        // If profile exists and is a student, fetch student profile
+        if (userProfile?.role === 'student') {
+          const { data: studentData } = await authRepository.getStudentById(userData.id)
+          setStudentProfile(studentData)
+        }
+
+        // If profile exists and is an admin, fetch admin profile
+        if (userProfile?.role === 'admin') {
+          const { data: adminData } = await authRepository.getAdminById(userData.id)
+          setAdminProfile(adminData)
+        }
+
+        // If profile exists and is a superadmin, fetch superadmin profile
+        if (userProfile?.role === 'superadmin') {
+          const { data: superAdminData } = await authRepository.getSuperadminById(userData.id)
+          setSuperAdminProfile(superAdminData)
+        }
+      }
+      
+      return { error: null }
+    } catch (error) {
+      return { error: error as Error }
+    }
+  }
+
+  const signUp = async (email: string, password: string) => {
+    try {
+      const { error, data: userData } = await authRepository.signUp(email, password)
+      if (error) throw error
+      
+      return { error: null }
+    } catch (error) {
+      return { error: error as Error }
+    }
+  }
+
+  const signOut = async () => {
+    const { error } = await authRepository.signOut()
+    if (error) console.error('Error signing out:', error)
+  }
+
+  const isEmailVerified = async () => {
+    const { data } = await authRepository.isEmailConfirmed()
+    return data || false
+  }
+
+  const createUserProfile = async (profile: { name: string; last_name: string; username: string }) => {
+    try {
+      if (!user) {
+        throw new Error('Usuario no autenticado')
+      }
+      
+      const { error } = await authRepository.registerNewUser(
+        user.id, 
+        profile.name, 
+        profile.last_name,
+        profile.username
+      )
+      
+      if (error) throw error
+      
+      // Get updated profile
+      const { data: newProfile } = await authRepository.getById(user.id)
+      setProfile(newProfile || null)
+      
+      // Reset all profiles
+      setStudentProfile(null)
+      setAdminProfile(null)
+      setSuperAdminProfile(null)
+      
+      // If profile is a student, fetch student profile
+      if (newProfile?.role === 'student') {
+        const { data: studentData } = await authRepository.getStudentById(user.id)
+        setStudentProfile(studentData)
+      }
+
+      // If profile is an admin, fetch admin profile
+      if (newProfile?.role === 'admin') {
+        const { data: adminData } = await authRepository.getAdminById(user.id)
+        setAdminProfile(adminData)
+      }
+
+      // If profile is a superadmin, fetch superadmin profile
+      if (newProfile?.role === 'superadmin') {
+        const { data: superAdminData } = await authRepository.getSuperadminById(user.id)
+        setSuperAdminProfile(superAdminData)
+      }
+
+      return { error: null }
+    } catch (error) {
+      return { error: error as Error }
+    }
+  }
+
+  const resendConfirmationEmail = async (email: string) => {
+    const { error } = await authRepository.resendConfirmationEmail(email)
+    return { error }
+  }
+
+  const value = {
+    user,
+    profile,
+    studentProfile,
+    adminProfile,
+    superAdminProfile,
+    isLoading,
+    signIn,
+    signUp,
+    signOut,
+    isEmailVerified,
+    createUserProfile,
+    resendConfirmationEmail
+  }
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
+}
+
+export function useAuth() {
+  const context = useContext(AuthContext)
+  if (context === undefined) {
+    throw new Error('useAuth must be used within an AuthProvider')
+  }
+  return context
+}
