@@ -1,9 +1,13 @@
-import React from 'react';
-import DoblonIndicator from '@/components/DoblonIndicator';
-import ProgressBar from '@/components/ui/ProgressBar';
-import NameBox from '@/components/nameBox';
-import { Button } from '@/components/ui/button';
-import { CrossIcon, PlaySquareIcon } from 'lucide-react';
+import React from "react";
+import DoblonIndicator from "@/components/DoblonIndicator";
+import ProgressBar from "@/components/ui/ProgressBar";
+import NameBox from "@/components/nameBox";
+import { Button } from "@/components/ui/button";
+import { CrossIcon, PlaySquareIcon, TextSelect } from "lucide-react";
+import { StepSelector } from "./ui/StepSelector";
+import { useState } from "react";
+import { useEffect } from "react";
+import { gameContentService } from "@/services/game-content.service";
 
 interface AdventureHeaderProps {
   studentDoubloons: number;
@@ -15,6 +19,10 @@ interface AdventureHeaderProps {
   currentMultimediaResources: any[];
   onShowMultimediaModal: () => void;
   onShowExitConfirmation: () => void;
+  onChangeChallenge: (index: number) => void;
+  loading: boolean;
+  currentChallenge: string;
+  adventureSelected: string;
 }
 
 const AdventureHeader: React.FC<AdventureHeaderProps> = ({
@@ -27,51 +35,94 @@ const AdventureHeader: React.FC<AdventureHeaderProps> = ({
   currentMultimediaResources,
   onShowMultimediaModal,
   onShowExitConfirmation,
+  onChangeChallenge,
+  loading,
+  currentChallenge,
+  adventureSelected,
 }) => {
+  const [showStepSelector, setShowStepSelector] = useState(false);
+  const [steps, setSteps] = useState([]);
+  useEffect(() => {
+    const getInfoSteps = async () => {
+      const value = await gameContentService.getInfoAdventure(
+        adventureSelected
+      );
+      setSteps(value.data);
+    };
+    if (adventureSelected) {
+      getInfoSteps();
+    }
+  }, [adventureSelected]);
+  console.log(steps);
   return (
-    <header className="h-28 relative z-10 flex justify-between items-center p-4">
-      {/* Logo */}
-      <div>
-        <img src="/logo/logo.png" alt="Timonela" className="w-full" />
-      </div>
-      {/* Stats + Botón flotante */}
-      <div className="flex items-baseline-last space-x-4">
-        <DoblonIndicator amount={studentDoubloons + sessionTotalDoubloons} />
-        <div className="flex flex-col-reverse items-start mr-28">
-          <ProgressBar progress={challengesLength > 0 ? Math.round((currentChallengeIndex / challengesLength) * 100) : 0}>
-            {currentChallengeIndex}/{challengesLength}
-          </ProgressBar>
-          <div className="rotate-6">
-            <NameBox name={studentName || profileName || 'Estudiante'} />
-          </div>
+    <div className="flex flex-col p-4">
+      <header className="h-28 relative z-10 flex justify-between items-center">
+        {/* Logo */}
+        <div>
+          <img src="/logo/logo.png" alt="Timonela" className="w-full" />
         </div>
-        {/* Botones de acción */}
-        <div className="absolute z-[200] left-4 top-1 sm:right-4 sm:left-auto sm:top-auto flex items-center gap-2">
-          {/* Botón de recursos multimedia (solo si hay recursos) */}
-          {currentMultimediaResources.length > 0 && (
+        {/* Stats + Botón flotante */}
+        <div className="flex items-baseline-last space-x-4">
+          <DoblonIndicator amount={studentDoubloons + sessionTotalDoubloons} />
+          <div className="flex flex-col-reverse items-start mr-28">
+            <ProgressBar
+              progress={
+                challengesLength > 0
+                  ? Math.round((currentChallengeIndex / challengesLength) * 100)
+                  : 0
+              }
+            >
+              {currentChallengeIndex}/{challengesLength}
+            </ProgressBar>
+            <div className="rotate-6">
+              <NameBox name={studentName || profileName || "Estudiante"} />
+            </div>
+          </div>
+          {/* Botones de acción */}
+          <div className="absolute z-[200] left-4 top-1 sm:right-4 sm:left-auto sm:top-auto flex items-center gap-2">
+            {/* Botón de recursos multimedia (solo si hay recursos) */}
+            {currentMultimediaResources.length > 0 && (
+              <Button
+                variant="primary"
+                onClick={onShowMultimediaModal}
+                className="text-white w-12 h-12 ring-2 ring-yellow-300 ring-offset-2 ring-offset-transparent transition-all duration-700 animate-[pulse_2.5s_ease-in-out_infinite] shadow-lg hover:scale-105"
+                title="Ver recursos multimedia"
+                style={{
+                  boxShadow: "0 0 16px 0 #fde68a",
+                }}
+              >
+                <PlaySquareIcon className="w-6! h-6! text-yellow-400! transition-all duration-1000 group-hover:scale-110" />
+              </Button>
+            )}
+            {/* Botón de salir */}
             <Button
               variant="primary"
-              onClick={onShowMultimediaModal}
-              className="text-white w-12 h-12 ring-2 ring-yellow-300 ring-offset-2 ring-offset-transparent transition-all duration-700 animate-[pulse_2.5s_ease-in-out_infinite] shadow-lg hover:scale-105"
-              title="Ver recursos multimedia"
-              style={{
-                boxShadow: '0 0 16px 0 #fde68a',
-              }}
+              onClick={onShowExitConfirmation}
+              className="text-white w-12 h-12"
             >
-              <PlaySquareIcon className="w-6! h-6! text-yellow-400! transition-all duration-1000 group-hover:scale-110" />
+              <CrossIcon className="w-6! h-6! rotate-45" />
             </Button>
-          )}
-          {/* Botón de salir */}
-          <Button
-            variant="primary"
-            onClick={onShowExitConfirmation}
-            className="text-white w-12 h-12"
-          >
-            <CrossIcon className="w-6! h-6! rotate-45" />
-          </Button>
+
+            <Button
+              variant="primary"
+              onClick={() => setShowStepSelector(!showStepSelector)}
+              className="text-white w-12 h-12"
+            >
+              <TextSelect className="w-6! h-6! " />
+            </Button>
+          </div>
         </div>
-      </div>
-    </header>
+      </header>
+      {showStepSelector && (
+        <StepSelector
+          label={currentChallenge}
+          onStepChange={onChangeChallenge}
+          currentStep={currentChallengeIndex}
+          loading={loading}
+          challenges={steps}
+        />
+      )}
+    </div>
   );
 };
 

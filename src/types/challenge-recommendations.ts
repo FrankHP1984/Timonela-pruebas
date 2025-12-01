@@ -7,6 +7,11 @@ export interface ChallengeRecommendationRequest {
   user_id: string;
 }
 
+export interface AnswersRecommendationRequest {
+  adventure_id: string;
+  user_id: string;
+}
+
 export interface ChallengeQuestionRecommendation {
   question_id: string | null;
   question_text: string | null;
@@ -23,6 +28,13 @@ export interface ChallengeRecommendationsResponse {
   total_questions: number;
   questions_with_data: number;
   questions_without_data: number;
+}
+
+export interface AnswersRecommendationsResponse {
+  prompt: string;
+  success: boolean;
+  adventure_id: string;
+  aiRecommendations: string;
 }
 
 export interface ChallengeRecommendationsError {

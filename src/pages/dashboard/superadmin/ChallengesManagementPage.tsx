@@ -1,214 +1,254 @@
-import React, { useState, useEffect, useMemo } from 'react'
-import { 
-  Plus, Search, Edit, Trash2, Settings, 
-  BarChart3, Target, PlayCircle, Image, HelpCircle
-} from 'lucide-react'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Badge } from '@/components/ui/badge'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { useToast } from '@/hooks/use-toast'
-import { gameContentService } from '@/services/game-content.service'
-import { Challenge, Adventure, MechanicType, ChallengeFilters } from '@/types/game-content'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { ChallengeDialog } from '@/components/ChallengeDialog'
-import { ChallengeQuestionManager } from '@/components/ChallengeQuestionManager'
-import { MultimediaResourceManager } from '@/components/MultimediaResourceManager'
+import React, { useState, useEffect, useMemo } from "react";
+import {
+  Plus,
+  Search,
+  Edit,
+  Trash2,
+  Settings,
+  BarChart3,
+  Target,
+  PlayCircle,
+  Image,
+  HelpCircle,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { useToast } from "@/hooks/use-toast";
+import { gameContentService } from "@/services/game-content.service";
+import {
+  Challenge,
+  Adventure,
+  MechanicType,
+  ChallengeFilters,
+} from "@/types/game-content";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { ChallengeDialog } from "@/components/ChallengeDialog";
+import { ChallengeQuestionManager } from "@/components/ChallengeQuestionManager";
+import { MultimediaResourceManager } from "@/components/MultimediaResourceManager";
+import { ChallengeAnswersManager } from "@/components/ChallengeAnswersManager";
 
 interface ChallengesManagementPageProps {}
 
-export const ChallengesManagementPage: React.FC<ChallengesManagementPageProps> = () => {
-  const { toast } = useToast()
-  
+export const ChallengesManagementPage: React.FC<
+  ChallengesManagementPageProps
+> = () => {
+  const { toast } = useToast();
+  const [verifiedAnswer, setVerifiedAnswer] = useState(0);
   // Estados principales
-  const [challenges, setChallenges] = useState<Challenge[]>([])
-  const [adventures, setAdventures] = useState<Adventure[]>([])
-  const [mechanicTypes, setMechanicTypes] = useState<MechanicType[]>([])
-  const [loading, setLoading] = useState(true)
-  const [selectedChallenge, setSelectedChallenge] = useState<Challenge | null>(null)
-  const [isDialogOpen, setIsDialogOpen] = useState(false)
-    // Estados para filtros y búsqueda
-  const [searchTerm, setSearchTerm] = useState('')
-  const [selectedAdventure, setSelectedAdventure] = useState<string>('all')
-  const [selectedMechanicType, setSelectedMechanicType] = useState<string>('all')
-  const [activeFilter, setActiveFilter] = useState<boolean | undefined>(undefined)
+  const [challenges, setChallenges] = useState<Challenge[]>([]);
+  const [adventures, setAdventures] = useState<Adventure[]>([]);
+  const [mechanicTypes, setMechanicTypes] = useState<MechanicType[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [selectedChallenge, setSelectedChallenge] = useState<Challenge | null>(
+    null
+  );
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  // Estados para filtros y búsqueda
+  const [searchTerm, setSearchTerm] = useState("");
+  const [selectedAdventure, setSelectedAdventure] = useState<string>("all");
+  const [selectedMechanicType, setSelectedMechanicType] =
+    useState<string>("all");
+  const [activeFilter, setActiveFilter] = useState<boolean | undefined>(
+    undefined
+  );
 
   // Cargar datos iniciales
   useEffect(() => {
-    loadInitialData()
-  }, [])
+    loadInitialData();
+  }, []);
 
   const loadInitialData = async () => {
     try {
-      setLoading(true)
-      const [challengesResult, adventuresResult, mechanicTypesResult] = await Promise.all([
-        gameContentService.getAllChallenges(),
-        gameContentService.getAllAdventures(),
-        gameContentService.getAllMechanicTypes()
-      ])
+      setLoading(true);
+      const [challengesResult, adventuresResult, mechanicTypesResult] =
+        await Promise.all([
+          gameContentService.getAllChallenges(),
+          gameContentService.getAllAdventures(),
+          gameContentService.getAllMechanicTypes(),
+        ]);
 
       if (challengesResult.error) {
         toast({
-          title: 'Error',
+          title: "Error",
           description: challengesResult.error,
-          variant: 'destructive',
-        })
+          variant: "destructive",
+        });
       } else {
-        setChallenges(challengesResult.data || [])
+        setChallenges(challengesResult.data || []);
       }
 
       if (adventuresResult.error) {
         toast({
-          title: 'Error',
+          title: "Error",
           description: adventuresResult.error,
-          variant: 'destructive',
-        })
+          variant: "destructive",
+        });
       } else {
-        setAdventures(adventuresResult.data || [])
+        setAdventures(adventuresResult.data || []);
       }
 
       if (mechanicTypesResult.error) {
         toast({
-          title: 'Error',
+          title: "Error",
           description: mechanicTypesResult.error,
-          variant: 'destructive',
-        })
+          variant: "destructive",
+        });
       } else {
-        setMechanicTypes(mechanicTypesResult.data || [])
+        setMechanicTypes(mechanicTypesResult.data || []);
       }
     } catch (error) {
       toast({
-        title: 'Error',
-        description: 'Error al cargar los datos',
-        variant: 'destructive',
-      })
+        title: "Error",
+        description: "Error al cargar los datos",
+        variant: "destructive",
+      });
     } finally {
-      setLoading(false)
+      setLoading(false);
     }
-  }
+  };
 
   // Recargar challenges con filtros
   const loadChallenges = async (filters?: ChallengeFilters) => {
     try {
-      const result = await gameContentService.getAllChallenges(filters)
+      const result = await gameContentService.getAllChallenges(filters);
       if (result.error) {
         toast({
-          title: 'Error',
+          title: "Error",
           description: result.error,
-          variant: 'destructive',
-        })
+          variant: "destructive",
+        });
       } else {
-        setChallenges(result.data || [])
+        setChallenges(result.data || []);
       }
     } catch (error) {
       toast({
-        title: 'Error',
-        description: 'Error al cargar los retos',
-        variant: 'destructive',
-      })
+        title: "Error",
+        description: "Error al cargar los retos",
+        variant: "destructive",
+      });
     }
-  }
+  };
   // Filtros aplicados
   const appliedFilters = useMemo((): ChallengeFilters => {
-    const filters: ChallengeFilters = {}
-    
+    const filters: ChallengeFilters = {};
+
     if (searchTerm.trim()) {
-      filters.search = searchTerm.trim()
+      filters.search = searchTerm.trim();
     }
-    
-    if (selectedAdventure && selectedAdventure !== 'all') {
-      filters.adventure_id = selectedAdventure
+
+    if (selectedAdventure && selectedAdventure !== "all") {
+      filters.adventure_id = selectedAdventure;
     }
-    
-    if (selectedMechanicType && selectedMechanicType !== 'all') {
-      filters.mechanic_type_id = selectedMechanicType
+
+    if (selectedMechanicType && selectedMechanicType !== "all") {
+      filters.mechanic_type_id = selectedMechanicType;
     }
-    
+
     if (activeFilter !== undefined) {
-      filters.active = activeFilter
+      filters.active = activeFilter;
     }
-    
-    return filters
-  }, [searchTerm, selectedAdventure, selectedMechanicType, activeFilter])
+
+    return filters;
+  }, [searchTerm, selectedAdventure, selectedMechanicType, activeFilter]);
 
   // Aplicar filtros cuando cambien
   useEffect(() => {
     if (!loading) {
-      loadChallenges(appliedFilters)
+      loadChallenges(appliedFilters);
     }
-  }, [appliedFilters, loading])
+  }, [appliedFilters, loading]);
 
   // Handlers para acciones
   const handleCreateChallenge = () => {
-    setSelectedChallenge(null)
-    setIsDialogOpen(true)
-  }
+    setSelectedChallenge(null);
+    setIsDialogOpen(true);
+  };
 
   const handleEditChallenge = (challenge: Challenge) => {
-    setSelectedChallenge(challenge)
-    setIsDialogOpen(true)
-  }
+    setSelectedChallenge(challenge);
+    setIsDialogOpen(true);
+  };
 
   const handleDeleteChallenge = async (challenge: Challenge) => {
-    if (!window.confirm(`¿Estás seguro de que quieres eliminar el reto "${challenge.name}"?`)) {
-      return
+    if (
+      !window.confirm(
+        `¿Estás seguro de que quieres eliminar el reto "${challenge.name}"?`
+      )
+    ) {
+      return;
     }
 
     try {
-      const result = await gameContentService.deleteChallenge(challenge.id)
+      const result = await gameContentService.deleteChallenge(challenge.id);
       if (result.error) {
         toast({
-          title: 'Error',
+          title: "Error",
           description: result.error,
-          variant: 'destructive',
-        })
+          variant: "destructive",
+        });
       } else {
         toast({
-          title: 'Éxito',
-          description: 'Reto eliminado correctamente',
-        })
-        loadChallenges(appliedFilters)
+          title: "Éxito",
+          description: "Reto eliminado correctamente",
+        });
+        loadChallenges(appliedFilters);
       }
     } catch (error) {
       toast({
-        title: 'Error',
-        description: 'Error al eliminar el reto',
-        variant: 'destructive',
-      })
+        title: "Error",
+        description: "Error al eliminar el reto",
+        variant: "destructive",
+      });
     }
-  }
+  };
 
   const handleChallengeSuccess = () => {
-    setIsDialogOpen(false)
-    loadChallenges(appliedFilters)
+    setIsDialogOpen(false);
+    loadChallenges(appliedFilters);
     toast({
-      title: 'Éxito',
-      description: selectedChallenge ? 'Reto actualizado correctamente' : 'Reto creado correctamente',
-    })
-  }
+      title: "Éxito",
+      description: selectedChallenge
+        ? "Reto actualizado correctamente"
+        : "Reto creado correctamente",
+    });
+  };
   const clearFilters = () => {
-    setSearchTerm('')
-    setSelectedAdventure('all')
-    setSelectedMechanicType('all')
-    setActiveFilter(undefined)
-  }
+    setSearchTerm("");
+    setSelectedAdventure("all");
+    setSelectedMechanicType("all");
+    setActiveFilter(undefined);
+  };
 
   const getMechanicTypeName = (mechanicTypeId: string) => {
-    const mechanicType = mechanicTypes.find(mt => mt.id === mechanicTypeId)
-    return mechanicType?.name || 'Desconocido'
-  }
+    const mechanicType = mechanicTypes.find((mt) => mt.id === mechanicTypeId);
+    return mechanicType?.name || "Desconocido";
+  };
 
   const getAdventureName = (adventureId: string) => {
-    const adventure = adventures.find(a => a.id === adventureId)
-    return adventure?.name || 'Desconocida'
-  }
+    const adventure = adventures.find((a) => a.id === adventureId);
+    return adventure?.name || "Desconocida";
+  };
 
   if (loading) {
     return (
       <div className="container mx-auto p-6">
         <div className="text-center">Cargando...</div>
       </div>
-    )
+    );
   }
 
   return (
@@ -217,13 +257,18 @@ export const ChallengesManagementPage: React.FC<ChallengesManagementPageProps> =
         <div>
           <h1 className="text-3xl font-bold">Gestión de Retos</h1>
           <p className="text-muted-foreground">
-            Administra los retos, preguntas, recursos multimedia y diálogos del juego
+            Administra los retos, preguntas, recursos multimedia y diálogos del
+            juego
           </p>
         </div>
-        <Button onClick={handleCreateChallenge} className="flex items-center gap-2">
+        <Button
+          onClick={handleCreateChallenge}
+          className="flex items-center gap-2"
+        >
           <Plus className="h-4 w-4" />
           Nuevo Reto
-        </Button>      </div>
+        </Button>{" "}
+      </div>
 
       {/* Nueva interfaz integrada */}
       {selectedChallenge ? (
@@ -237,17 +282,27 @@ export const ChallengesManagementPage: React.FC<ChallengesManagementPageProps> =
                     <Target className="h-6 w-6 text-primary" />
                   </div>
                   <div>
-                    <h2 className="text-2xl font-bold">{selectedChallenge.name}</h2>
+                    <h2 className="text-2xl font-bold">
+                      {selectedChallenge.name}
+                    </h2>
                     <p className="text-muted-foreground">
-                      {getAdventureName(selectedChallenge.adventure_id)} • {getMechanicTypeName(selectedChallenge.mechanic_type_id || '')}
+                      {getAdventureName(selectedChallenge.adventure_id)} •{" "}
+                      {getMechanicTypeName(
+                        selectedChallenge.mechanic_type_id || ""
+                      )}
                     </p>
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
-                  <Button variant="outline" onClick={() => setSelectedChallenge(null)}>
+                  <Button
+                    variant="outline"
+                    onClick={() => setSelectedChallenge(null)}
+                  >
                     ← Volver a la lista
                   </Button>
-                  <Button onClick={() => handleEditChallenge(selectedChallenge)}>
+                  <Button
+                    onClick={() => handleEditChallenge(selectedChallenge)}
+                  >
                     <Edit className="h-4 w-4 mr-2" />
                     Editar Reto
                   </Button>
@@ -269,15 +324,46 @@ export const ChallengesManagementPage: React.FC<ChallengesManagementPageProps> =
                       </div>
                       <div>
                         <CardTitle>Preguntas del Reto</CardTitle>
-                        <CardDescription>Gestiona las preguntas y respuestas</CardDescription>
+                        <CardDescription>
+                          Gestiona las preguntas y respuestas
+                        </CardDescription>
                       </div>
                     </div>
                     <Badge variant="secondary">Principal</Badge>
                   </div>
-                </CardHeader>                <CardContent>
-                  <ChallengeQuestionManager 
-                    challengeId={selectedChallenge.id} 
+                </CardHeader>{" "}
+                <CardContent>
+                  <ChallengeQuestionManager
+                    challengeId={selectedChallenge.id}
                     challenge={selectedChallenge}
+                  />
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader>
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <div className="h-8 w-8 rounded-lg bg-blue-100 flex items-center justify-center">
+                        <HelpCircle className="h-5 w-5 text-blue-600" />
+                      </div>
+                      <div>
+                        <CardTitle>Respuestas del Reto</CardTitle>
+                        <CardDescription>
+                          Verifique hasta 10 respuestas dadas por los alumnos
+                        </CardDescription>
+                      </div>
+                    </div>
+                    <h6 className="flex text-sm gap-1">
+                      <p className="text-pretty">Verificadas</p>
+                      <Badge variant="secondary">{verifiedAnswer}</Badge>
+                    </h6>
+                  </div>
+                </CardHeader>
+                <CardContent>
+                  <ChallengeAnswersManager
+                    challengeId={selectedChallenge.id}
+                    onVerified={setVerifiedAnswer}
                   />
                 </CardContent>
               </Card>
@@ -296,10 +382,11 @@ export const ChallengesManagementPage: React.FC<ChallengesManagementPageProps> =
                       <CardDescription>Multimedia del reto</CardDescription>
                     </div>
                   </div>
-                </CardHeader>                <CardContent>
-                  <MultimediaResourceManager 
-                    challengeId={selectedChallenge.id} 
-                    challenge={selectedChallenge} 
+                </CardHeader>{" "}
+                <CardContent>
+                  <MultimediaResourceManager
+                    challengeId={selectedChallenge.id}
+                    challenge={selectedChallenge}
                   />
                 </CardContent>
               </Card>
@@ -324,24 +411,34 @@ export const ChallengesManagementPage: React.FC<ChallengesManagementPageProps> =
                       <div className="text-xs text-blue-600">Preguntas</div>
                     </div>
                     <div className="text-center p-3 bg-purple-50 rounded-lg">
-                      <div className="text-2xl font-bold text-purple-600">0</div>
+                      <div className="text-2xl font-bold text-purple-600">
+                        0
+                      </div>
                       <div className="text-xs text-purple-600">Recursos</div>
                     </div>
                   </div>
-                  
+
                   <div className="space-y-2">
                     <div className="flex items-center justify-between text-sm">
                       <span>Recompensa:</span>
-                      <span className="font-mono">{selectedChallenge.reward_amount || 0} doblones</span>
+                      <span className="font-mono">
+                        {selectedChallenge.reward_amount || 0} doblones
+                      </span>
                     </div>
                     <div className="flex items-center justify-between text-sm">
                       <span>Orden:</span>
-                      <Badge variant="outline">{selectedChallenge.order_num}</Badge>
+                      <Badge variant="outline">
+                        {selectedChallenge.order_num}
+                      </Badge>
                     </div>
                     <div className="flex items-center justify-between text-sm">
                       <span>Estado:</span>
-                      <Badge variant={selectedChallenge.active ? 'default' : 'secondary'}>
-                        {selectedChallenge.active ? 'Activo' : 'Inactivo'}
+                      <Badge
+                        variant={
+                          selectedChallenge.active ? "default" : "secondary"
+                        }
+                      >
+                        {selectedChallenge.active ? "Activo" : "Inactivo"}
                       </Badge>
                     </div>
                   </div>
@@ -365,7 +462,9 @@ export const ChallengesManagementPage: React.FC<ChallengesManagementPageProps> =
                 <Search className="h-5 w-5 text-muted-foreground" />
                 <div>
                   <CardTitle>Explorar Retos</CardTitle>
-                  <CardDescription>Encuentra y gestiona tus retos de manera eficiente</CardDescription>
+                  <CardDescription>
+                    Encuentra y gestiona tus retos de manera eficiente
+                  </CardDescription>
                 </div>
               </div>
             </CardHeader>
@@ -380,8 +479,11 @@ export const ChallengesManagementPage: React.FC<ChallengesManagementPageProps> =
                     className="pl-10"
                   />
                 </div>
-                
-                <Select value={selectedAdventure} onValueChange={setSelectedAdventure}>
+
+                <Select
+                  value={selectedAdventure}
+                  onValueChange={setSelectedAdventure}
+                >
                   <SelectTrigger>
                     <SelectValue placeholder="Todas las aventuras" />
                   </SelectTrigger>
@@ -395,7 +497,10 @@ export const ChallengesManagementPage: React.FC<ChallengesManagementPageProps> =
                   </SelectContent>
                 </Select>
 
-                <Select value={selectedMechanicType} onValueChange={setSelectedMechanicType}>
+                <Select
+                  value={selectedMechanicType}
+                  onValueChange={setSelectedMechanicType}
+                >
                   <SelectTrigger>
                     <SelectValue placeholder="Todos los tipos" />
                   </SelectTrigger>
@@ -409,7 +514,14 @@ export const ChallengesManagementPage: React.FC<ChallengesManagementPageProps> =
                   </SelectContent>
                 </Select>
 
-                <Select value={activeFilter?.toString() || 'all'} onValueChange={(value) => setActiveFilter(value === 'all' ? undefined : value === 'true')}>
+                <Select
+                  value={activeFilter?.toString() || "all"}
+                  onValueChange={(value) =>
+                    setActiveFilter(
+                      value === "all" ? undefined : value === "true"
+                    )
+                  }
+                >
                   <SelectTrigger>
                     <SelectValue placeholder="Todos los estados" />
                   </SelectTrigger>
@@ -420,8 +532,11 @@ export const ChallengesManagementPage: React.FC<ChallengesManagementPageProps> =
                   </SelectContent>
                 </Select>
               </div>
-              
-              {(searchTerm || (selectedAdventure && selectedAdventure !== 'all') || (selectedMechanicType && selectedMechanicType !== 'all') || activeFilter !== undefined) && (
+
+              {(searchTerm ||
+                (selectedAdventure && selectedAdventure !== "all") ||
+                (selectedMechanicType && selectedMechanicType !== "all") ||
+                activeFilter !== undefined) && (
                 <div className="flex justify-between items-center">
                   <span className="text-sm text-muted-foreground">
                     Mostrando {challenges.length} retos
@@ -442,8 +557,12 @@ export const ChallengesManagementPage: React.FC<ChallengesManagementPageProps> =
                   <div className="h-16 w-16 rounded-full bg-gray-100 flex items-center justify-center mx-auto mb-4">
                     <Target className="h-8 w-8 text-gray-400" />
                   </div>
-                  <h3 className="text-lg font-semibold mb-2">No hay retos disponibles</h3>
-                  <p className="text-muted-foreground mb-4">Comienza creando tu primer reto educativo</p>
+                  <h3 className="text-lg font-semibold mb-2">
+                    No hay retos disponibles
+                  </h3>
+                  <p className="text-muted-foreground mb-4">
+                    Comienza creando tu primer reto educativo
+                  </p>
                   <Button onClick={handleCreateChallenge}>
                     <Plus className="h-4 w-4 mr-2" />
                     Crear primer reto
@@ -454,7 +573,10 @@ export const ChallengesManagementPage: React.FC<ChallengesManagementPageProps> =
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {challenges.map((challenge) => (
-                <Card key={challenge.id} className="hover:shadow-lg transition-shadow cursor-pointer group">
+                <Card
+                  key={challenge.id}
+                  className="hover:shadow-lg transition-shadow cursor-pointer group"
+                >
                   <CardContent className="p-6">
                     <div className="space-y-4">
                       {/* Header de la tarjeta */}
@@ -472,8 +594,11 @@ export const ChallengesManagementPage: React.FC<ChallengesManagementPageProps> =
                             </p>
                           </div>
                         </div>
-                        <Badge variant={challenge.active ? 'default' : 'secondary'} className="text-xs">
-                          {challenge.active ? 'Activo' : 'Inactivo'}
+                        <Badge
+                          variant={challenge.active ? "default" : "secondary"}
+                          className="text-xs"
+                        >
+                          {challenge.active ? "Activo" : "Inactivo"}
                         </Badge>
                       </div>
 
@@ -484,34 +609,33 @@ export const ChallengesManagementPage: React.FC<ChallengesManagementPageProps> =
                         </p>
                       )}
 
-
                       {/* Botones de acción */}
                       <div className="flex items-center gap-2">
-                        <Button 
-                          variant="default" 
-                          size="sm" 
+                        <Button
+                          variant="default"
+                          size="sm"
                           className="flex-1"
                           onClick={() => setSelectedChallenge(challenge)}
                         >
                           <Settings className="h-4 w-4 mr-2" />
                           Gestionar
                         </Button>
-                        <Button 
-                          variant="outline" 
+                        <Button
+                          variant="outline"
                           size="sm"
                           onClick={(e) => {
-                            e.stopPropagation()
-                            handleEditChallenge(challenge)
+                            e.stopPropagation();
+                            handleEditChallenge(challenge);
                           }}
                         >
                           <Edit className="h-4 w-4" />
                         </Button>
-                        <Button 
-                          variant="outline" 
+                        <Button
+                          variant="outline"
                           size="sm"
                           onClick={(e) => {
-                            e.stopPropagation()
-                            handleDeleteChallenge(challenge)
+                            e.stopPropagation();
+                            handleDeleteChallenge(challenge);
                           }}
                           className="text-red-500 hover:text-red-700"
                         >
@@ -537,7 +661,7 @@ export const ChallengesManagementPage: React.FC<ChallengesManagementPageProps> =
         onSuccess={handleChallengeSuccess}
       />
     </div>
-  )
-}
+  );
+};
 
-export default ChallengesManagementPage
+export default ChallengesManagementPage;
