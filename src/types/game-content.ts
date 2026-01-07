@@ -39,6 +39,7 @@ export interface Adventure {
   id: string;
   world_id: string;
   name: string;
+  block: string;
   description: string | null;
   order_num: number;
   active: boolean;
@@ -52,6 +53,7 @@ export interface Adventure {
 export interface CreateAdventureData {
   world_id: string;
   name: string;
+  block: string;
   description?: string;
   order_num: number;
   active?: boolean;
@@ -60,6 +62,7 @@ export interface CreateAdventureData {
 export interface UpdateAdventureData {
   world_id?: string;
   name?: string;
+  block: string;
   description?: string;
   order_num?: number;
   active?: boolean;

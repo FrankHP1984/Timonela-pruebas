@@ -1717,7 +1717,6 @@ export default function AdventurePlayerPage() {
   // Las escenas tienen prioridad sobre el contenido principal
 
   // ANCHOR Si hay una escena activa, mostrarla con el fondo del reto
-  console.log("current", currentChallenge);
   if (
     showScene &&
     currentScenes[currentSceneIndex] &&
@@ -1749,6 +1748,7 @@ export default function AdventurePlayerPage() {
           onShowExitConfirmation={handleShowExitConfirmation}
           onChangeChallenge={onChangeChallenge}
           loading={flowState === "loading"}
+          currentAdventure={adventure}
         />
 
         {/* === RENDERIZADOR DE ESCENAS === */}
@@ -1847,6 +1847,7 @@ export default function AdventurePlayerPage() {
         onShowExitConfirmation={handleShowExitConfirmation} // Función para salir
         onChangeChallenge={onChangeChallenge}
         loading={flowState === "loading"}
+        currentAdventure={adventure}
       />
 
       {/* === ESTADÍSTICAS DE AVENTURA (COMENTADO) === */}

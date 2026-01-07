@@ -242,6 +242,10 @@ export class GameContentService {
         return { error: "El nombre de la aventura no puede estar vacío" };
       }
 
+      if (adventureData.block !== undefined && !adventureData.block?.trim()) {
+        return { error: "El nombre del bloque no puede estar vacío" };
+      }
+
       if (
         adventureData.world_id !== undefined &&
         !adventureData.world_id?.trim()

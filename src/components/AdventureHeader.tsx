@@ -8,6 +8,7 @@ import { StepSelector } from "./ui/StepSelector";
 import { useState } from "react";
 import { useEffect } from "react";
 import { gameContentService } from "@/services/game-content.service";
+import type { Adventure } from "@/types/centers";
 
 interface AdventureHeaderProps {
   studentDoubloons: number;
@@ -23,6 +24,7 @@ interface AdventureHeaderProps {
   loading: boolean;
   currentChallenge: string;
   adventureSelected: string;
+  currentAdventure: Adventure;
 }
 
 const AdventureHeader: React.FC<AdventureHeaderProps> = ({
@@ -39,6 +41,7 @@ const AdventureHeader: React.FC<AdventureHeaderProps> = ({
   loading,
   currentChallenge,
   adventureSelected,
+  currentAdventure,
 }) => {
   const [showStepSelector, setShowStepSelector] = useState(false);
   const [steps, setSteps] = useState([]);
@@ -53,7 +56,6 @@ const AdventureHeader: React.FC<AdventureHeaderProps> = ({
       getInfoSteps();
     }
   }, [adventureSelected]);
-  console.log(steps);
   return (
     <div className="flex flex-col p-4">
       <header className="h-28 relative z-10 flex justify-between items-center">
@@ -113,6 +115,16 @@ const AdventureHeader: React.FC<AdventureHeaderProps> = ({
           </div>
         </div>
       </header>
+      {currentAdventure && currentAdventure.name && (
+        <>
+          <div className="text-center text-white text-xl font-normal font-['Anton'] tracking-wide [text-shadow:_3px_3px_0px_rgb(0_0_0_/_1.00)]">
+            {currentAdventure?.name}
+          </div>
+          <div className="text-center text-white text-sm font-normal font-['Anton'] tracking-wide [text-shadow:_2px_2px_0px_rgb(0_0_0_/_1.00)]">
+            {currentChallenge}
+          </div>
+        </>
+      )}
       {showStepSelector && (
         <StepSelector
           label={currentChallenge}
