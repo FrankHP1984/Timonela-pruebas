@@ -121,8 +121,8 @@ export default function PointAndDragMechanic({
       const maxAttempts = 30;
       do {
         position = {
-          x: Math.random() * 40 + 5, // 5% a 45% del ancho
-          y: Math.random() * 60 + 20, // 20% a 80% del alto (evita el header)
+          x: Math.random() * 30 + 5, // 5% a 30% del ancho
+          y: Math.random() * 60 + 20, // 20% a 60% del alto (evita el header)
         };
         attempts++;
       } while (
@@ -151,7 +151,7 @@ export default function PointAndDragMechanic({
 
       const position = {
         x: Math.min(90, Math.max(55, baseX + xVariation)), // Mantener en límites seguros
-        y: Math.min(85, Math.max(10, baseY + (Math.random() - 0.5) * 8)), // Pequeña variación Y
+        y: Math.min(80, Math.max(10, baseY + (Math.random() - 0.5) * 8)), // Pequeña variación Y
       };
 
       positions.push(position);
@@ -532,7 +532,7 @@ export default function PointAndDragMechanic({
   console.log("valores", dragItems);
   // ÁREA DE JUEGO PRINCIPAL
   return (
-    <div className=" w-full flex items-center justify-center p-2 md:p-4 h-full  overflow-y-auto">
+    <div className=" w-full flex items-center justify-center p-2  h-full  overflow-y-auto">
       <div className=" w-full h-full flex flex-col">
         {/* Header de la pregunta - SIEMPRE VISIBLE */}
 
@@ -582,8 +582,8 @@ export default function PointAndDragMechanic({
           </DragOverlay>
           {/* Área de juego */}
           <div className=" w-full flex flex-col justify-between items-center  h-full">
-            <div className="flex w-full h-full  md:gap-12">
-              <div className="flex flex-1/2 flex-col items-center gap-8">
+            <div className="flex w-full h-full  md:gap-6">
+              <div className=" flex flex-1/2 flex-col items-center gap-8">
                 {/* Elementos arrastrables disponibles flotando (lado izquierdo) */}
                 {dragItems
                   .filter((item) => !item.currentTargetId)
@@ -596,7 +596,7 @@ export default function PointAndDragMechanic({
                   ))}
               </div>
 
-              <div className="flex flex-1/2 flex-col items-center justify-around gap-8">
+              <div className="  flex flex-1/2 flex-col items-center justify-around gap-8">
                 {/* Zonas de destino flotando (distribución vertical espacial) */}
                 {dropTargets.map((target) => {
                   return <Droppable key={target.id} target={target} />;

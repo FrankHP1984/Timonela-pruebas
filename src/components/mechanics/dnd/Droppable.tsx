@@ -14,7 +14,7 @@ export const Droppable = ({ target }) => {
         padding: "3px",
         borderRadius: "3px",
         left: `${target.position.x}%`,
-        bottom: `${target.position.y}%`,
+        top: `${target.position.y}%`,
       }}
     >
       <div className="text-center font-medium mb-2 flex flex-col items-center gap-2">
