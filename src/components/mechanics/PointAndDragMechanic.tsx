@@ -111,9 +111,28 @@ export default function PointAndDragMechanic({
       setIsLoadingResources(false); // Continuar aunque haya errores
     }
   };
+
+  const generateVerticalPositions = (
+    count: number,
+    x: number,
+    startY = 20,
+    endY = 80
+  ) => {
+    if (count <= 0) return [];
+    if (count === 1) {
+      return [{ x, y: (startY + endY) / 2 }];
+    }
+    const step = (endY - startY) / (count - 1);
+    return Array.from({ length: count }, (_, index) => ({
+      x,
+      y: startY + index * step,
+    }));
+  };
+
   // Generar posiciones aleatorias para arrastrables (lado izquierdo)
   const generateDragPositions = (items: DragItem[]) => {
-    const positions: { x: number; y: number }[] = [];
+    return generateVerticalPositions(items.length, 15, 20, 80);
+    /*  const positions: { x: number; y: number }[] = [];
     const minDistance = 80;
     return items.map(() => {
       let position: { x: number; y: number };
@@ -133,12 +152,13 @@ export default function PointAndDragMechanic({
       );
       positions.push(position);
       return position;
-    });
+    }); */
   };
 
   // Generar posiciones para zonas de destino (distribución vertical espacial)
   const generateDropPositions = (count: number) => {
-    const positions: { x: number; y: number }[] = [];
+    return generateVerticalPositions(count, 75, 20, 80);
+    /* const positions: { x: number; y: number }[] = [];
     const spaceBetween = 70 / Math.max(1, count - 1); // Distribuir verticalmente en 70% del espacio
 
     for (let i = 0; i < count; i++) {
@@ -156,7 +176,7 @@ export default function PointAndDragMechanic({
 
       positions.push(position);
     }
-    return positions;
+    return positions; */
   };
 
   // Configurar los elementos arrastrables y las zonas objetivo al cargar o cambiar de pregunta
