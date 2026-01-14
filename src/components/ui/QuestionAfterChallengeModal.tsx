@@ -13,6 +13,8 @@ const QuestionAfterChallengeModal: React.FC<QuestionAfterChallengeModal> = ({
   onSend,
 }) => {
   const [answer, setAnswer] = React.useState("");
+  const minChars = 25;
+  const isTooShort = answer.trim().length < minChars;
   return (
     <Dialog open={show} onOpenChange={() => {}}>
       <DialogContent className="sm:max-w-md overflow-y-auto">
@@ -45,13 +47,20 @@ const QuestionAfterChallengeModal: React.FC<QuestionAfterChallengeModal> = ({
             className="border rounded resize-y max-h-64"
             value={answer}
             onChange={(event) => setAnswer(event.target.value)}
+            minLength={minChars}
           />
+          {isTooShort && (
+            <p className="text-sm text-gray-500">
+              Escribe al menos {minChars} caracteres.
+            </p>
+          )}
           {/* Botón Recoger */}
           <SoundButton
             onClick={() => {
               onSend(answer);
               setAnswer("");
             }}
+            disabled={isTooShort}
             variant={"primary"}
             soundType="primary"
             soundVolume={0.8}

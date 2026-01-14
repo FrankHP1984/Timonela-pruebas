@@ -111,52 +111,32 @@ export default function PointAndDragMechanic({
       setIsLoadingResources(false); // Continuar aunque haya errores
     }
   };
-  // Generar posiciones aleatorias para arrastrables (lado izquierdo)
-  const generateDragPositions = (items: DragItem[]) => {
-    const positions: { x: number; y: number }[] = [];
-    const minDistance = 80;
-    return items.map(() => {
-      let position: { x: number; y: number };
-      let attempts = 0;
-      const maxAttempts = 30;
-      do {
-        position = {
-          x: Math.random() * 30 + 5, // 5% a 30% del ancho
-          y: Math.random() * 60 + 20, // 20% a 60% del alto (evita el header)
-        };
-        attempts++;
-      } while (
-        attempts < maxAttempts &&
-        positions.some(
-          (p) => Math.hypot(position.x - p.x, position.y - p.y) < minDistance
-        )
-      );
-      positions.push(position);
-      return position;
-    });
+  // Generar posiciones verticales ordenadas (sin random)
+  const generateVerticalPositions = (
+    count: number,
+    x: number,
+    startY = 20,
+    endY = 80
+  ) => {
+    if (count <= 0) return [];
+    if (count === 1) {
+      return [{ x, y: (startY + endY) / 2 }];
+    }
+    const step = (endY - startY) / (count - 1);
+    return Array.from({ length: count }, (_, index) => ({
+      x,
+      y: startY + index * step,
+    }));
   };
 
-  // Generar posiciones para zonas de destino (distribución vertical espacial)
+  // Generar posiciones para arrastrables (columna izquierda)
+  const generateDragPositions = (items: DragItem[]) => {
+    return generateVerticalPositions(items.length, 15, 20, 80);
+  };
+
+  // Generar posiciones para zonas de destino (columna derecha)
   const generateDropPositions = (count: number) => {
-    const positions: { x: number; y: number }[] = [];
-    const spaceBetween = 70 / Math.max(1, count - 1); // Distribuir verticalmente en 70% del espacio
-
-    for (let i = 0; i < count; i++) {
-      // Posición Y: distribución vertical equitativa
-      const baseY = 15 + i * spaceBetween; // Empezar en 15% y distribuir
-
-      // Posición X: variación aleatoria en el lado derecho para efecto espacial
-      const baseX = 60 + Math.random() * 25; // 60% a 85% del ancho
-      const xVariation = (Math.random() - 0.5) * 15; // Variación de ±7.5%
-
-      const position = {
-        x: Math.min(90, Math.max(55, baseX + xVariation)), // Mantener en límites seguros
-        y: Math.min(80, Math.max(10, baseY + (Math.random() - 0.5) * 8)), // Pequeña variación Y
-      };
-
-      positions.push(position);
-    }
-    return positions;
+    return generateVerticalPositions(count, 75, 20, 80);
   };
 
   // Configurar los elementos arrastrables y las zonas objetivo al cargar o cambiar de pregunta
@@ -532,11 +512,11 @@ export default function PointAndDragMechanic({
   console.log("valores", dragItems);
   // ÁREA DE JUEGO PRINCIPAL
   return (
-    <div className=" w-full flex items-center justify-center p-2  h-full  overflow-y-auto">
-      <div className=" w-full h-full flex flex-col">
+    <div className="w-full h-full overflow-y-auto px-4 py-3 md:px-8 md:py-6">
+      <div className="w-full max-w-6xl mx-auto flex flex-col min-h-full">
         {/* Header de la pregunta - SIEMPRE VISIBLE */}
 
-        <div className="flex-shrink-0 py-2 md:p-8 md:pb-4">
+        <div className="flex-shrink-0 py-2 md:pb-4">
           <div className="text-left flex flex-col gap-1 md:gap-2 sm:flex-row sm:items-start sm:gap-2">
             <div className="flex gap-2">
               <div className="text-sm text-purple-300 font-medium">
@@ -581,9 +561,12 @@ export default function PointAndDragMechanic({
             ) : null}
           </DragOverlay>
           {/* Área de juego */}
-          <div className=" w-full flex flex-col justify-between items-center  h-full">
-            <div className="flex w-full h-full  md:gap-6">
-              <div className=" flex flex-1/2 flex-col items-center gap-8">
+          <div className="w-full flex-1">
+            <div
+              className="relative grid w-full grid-cols-2 gap-6 md:gap-8"
+              style={{ marginTop: "10%" }}
+            >
+              <div className="flex flex-col items-center gap-4 md:gap-6">
                 {/* Elementos arrastrables disponibles flotando (lado izquierdo) */}
                 {dragItems
                   .filter((item) => !item.currentTargetId)
@@ -596,7 +579,7 @@ export default function PointAndDragMechanic({
                   ))}
               </div>
 
-              <div className="  flex flex-1/2 flex-col items-center justify-around gap-8">
+              <div className="flex flex-col items-center gap-4 md:gap-6">
                 {/* Zonas de destino flotando (distribución vertical espacial) */}
                 {dropTargets.map((target) => {
                   return <Droppable key={target.id} target={target} />;

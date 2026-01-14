@@ -13,14 +13,11 @@ export const Draggable = ({ item, isDragging }) => {
       ref={setNodeRef}
       {...listeners}
       {...attributes}
-      className={`cursor-move  hover:scale-105   flex flex-col justify-center items-center gap-2 max-w-full md:max-w-4/5 ${item.alignment}`}
+      className={`cursor-move hover:scale-[1.02] flex flex-col justify-center items-center gap-2 w-full max-w-sm rounded-xl border border-white/20 bg-white/10 px-4 py-3 text-center shadow-lg backdrop-blur-sm transition-transform ${item.alignment}`}
       style={{
         ...style,
         touchAction: "none",
         userSelect: "none",
-        position: "absolute",
-        left: `${item.position.x}%`,
-        top: `${item.position.y}%`,
         opacity: isDragging ? 0 : 1,
       }}
     >
@@ -28,11 +25,11 @@ export const Draggable = ({ item, isDragging }) => {
         <img
           src={item.imageUrl}
           alt={item.content || "Elemento"}
-          className="w-10 md:w-20 h-10 md:h-20 object-cover  transition-all duration-700 animate-[pulse_2.5s_ease-in-out_infinite]"
+          className="h-12 w-12 md:h-20 md:w-20 object-cover transition-all duration-700 animate-[pulse_2.5s_ease-in-out_infinite]"
         />
       )}
       <span
-        className="font-bold font-timonela-title text-white text-md md:text-xl md:text-3xl hover:filter hover:drop-shadow-[0_0_6px_#fde68a]"
+        className="font-bold font-timonela-title text-white text-base md:text-xl md:text-3xl break-words leading-snug hover:filter hover:drop-shadow-[0_0_6px_#fde68a]"
         style={{ WebkitTextStroke: "1px black" }}
       >
         {item.content || "Elemento"}

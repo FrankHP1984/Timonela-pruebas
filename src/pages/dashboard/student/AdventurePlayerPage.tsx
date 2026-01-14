@@ -6,7 +6,7 @@
 // sistema de recompensas, sonidos, videos y modales de progreso.
 
 // === IMPORTS DE REACT ===
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 
 // === CONTEXTOS Y HOOKS PERSONALIZADOS ===
@@ -153,6 +153,7 @@ export default function AdventurePlayerPage() {
     | "outro_video"
     | "completed";
   const [flowState, setFlowState] = useState<FlowState>("intro_video");
+  const prevFlowStateRef = useRef<FlowState | null>(null);
 
   /* EXPLICACIÓN DE FLOWSTATE:
    * - intro_video: Video de introducción de la aventura
@@ -395,6 +396,41 @@ export default function AdventurePlayerPage() {
   useEffect(() => {
     console.log("🎯 FlowState changed to:", flowState);
   }, [flowState]);
+
+  // Abrir recursos multimedia automáticamente al entrar al reto (no en escenas)
+  useEffect(() => {
+    const prevFlowState = prevFlowStateRef.current;
+    prevFlowStateRef.current = flowState;
+
+    if (prevFlowState === "challenge" || flowState !== "challenge") {
+      return;
+    }
+
+    if (showMultimediaModal || currentMultimediaResources.length === 0) {
+      return;
+    }
+
+    const timeoutId = window.setTimeout(() => {
+      if (
+        flowState === "challenge" &&
+        !showScene &&
+        !showMultimediaModal &&
+        currentMultimediaResources.length > 0
+      ) {
+        handleShowMultimediaModal();
+      }
+    }, 250);
+
+    return () => {
+      window.clearTimeout(timeoutId);
+    };
+  }, [
+    flowState,
+    showScene,
+    showMultimediaModal,
+    currentMultimediaResources.length,
+    handleShowMultimediaModal,
+  ]);
 
   // ========================================
   // FUNCIÓN: CARGAR DATOS DEL ESTUDIANTE
