@@ -66,6 +66,8 @@ export default function PointAndDragMechanic({
 
   const totalQuestions = questions.length;
   const currentQuestion = questions[currentQuestionIndex] || null;
+  const maxColumnItems = Math.max(dragItems.length, dropTargets.length);
+  const isCompactLayout = maxColumnItems >= 3;
 
   // Función para precargar imágenes
   const preloadImage = (url: string): Promise<void> => {
@@ -563,10 +565,16 @@ export default function PointAndDragMechanic({
           {/* Área de juego */}
           <div className="w-full flex-1">
             <div
-              className="relative grid w-full grid-cols-2 gap-6 md:gap-8"
-              style={{ marginTop: "10%" }}
+              className={`relative grid w-full grid-cols-2 gap-6 ${
+                isCompactLayout ? "md:gap-4" : "md:gap-8"
+              }`}
+              style={{ marginTop: isCompactLayout ? "2%" : "8%" }}
             >
-              <div className="flex flex-col items-center gap-4 md:gap-6">
+              <div
+                className={`flex flex-col items-center gap-4 ${
+                  isCompactLayout ? "md:gap-3" : "md:gap-6"
+                }`}
+              >
                 {/* Elementos arrastrables disponibles flotando (lado izquierdo) */}
                 {dragItems
                   .filter((item) => !item.currentTargetId)
@@ -575,14 +583,25 @@ export default function PointAndDragMechanic({
                       isDragging={activeId === item.id}
                       key={item.id}
                       item={item}
+                      compact={isCompactLayout}
                     />
                   ))}
               </div>
 
-              <div className="flex flex-col items-center gap-4 md:gap-6">
+              <div
+                className={`flex flex-col items-center gap-4 ${
+                  isCompactLayout ? "md:gap-3" : "md:gap-6"
+                }`}
+              >
                 {/* Zonas de destino flotando (distribución vertical espacial) */}
                 {dropTargets.map((target) => {
-                  return <Droppable key={target.id} target={target} />;
+                  return (
+                    <Droppable
+                      key={target.id}
+                      target={target}
+                      compact={isCompactLayout}
+                    />
+                  );
                 })}
               </div>
 
