@@ -68,6 +68,7 @@ export default function PointAndDragMechanic({
   const currentQuestion = questions[currentQuestionIndex] || null;
   const maxColumnItems = Math.max(dragItems.length, dropTargets.length);
   const isCompactLayout = maxColumnItems >= 3;
+  const isDenseLayout = maxColumnItems >= 6;
 
   // Función para precargar imágenes
   const preloadImage = (url: string): Promise<void> => {
@@ -514,7 +515,11 @@ export default function PointAndDragMechanic({
   console.log("valores", dragItems);
   // ÁREA DE JUEGO PRINCIPAL
   return (
-    <div className="w-full h-full overflow-y-auto px-4 py-3 md:px-8 md:py-6">
+    <div
+      className={`w-full h-full overflow-y-auto px-4 py-3 ${
+        isCompactLayout ? "md:px-6 md:py-4" : "md:px-8 md:py-6"
+      }`}
+    >
       <div className="w-full max-w-6xl mx-auto flex flex-col min-h-full">
         {/* Header de la pregunta - SIEMPRE VISIBLE */}
 
@@ -568,11 +573,15 @@ export default function PointAndDragMechanic({
               className={`relative grid w-full grid-cols-2 gap-6 ${
                 isCompactLayout ? "md:gap-4" : "md:gap-8"
               }`}
-              style={{ marginTop: isCompactLayout ? "2%" : "8%" }}
+              style={{ marginTop: isCompactLayout ? "1%" : "8%" }}
             >
               <div
                 className={`flex flex-col items-center gap-4 ${
                   isCompactLayout ? "md:gap-3" : "md:gap-6"
+                } ${
+                  isDenseLayout
+                    ? "md:grid md:grid-cols-2 md:items-start md:justify-items-center"
+                    : ""
                 }`}
               >
                 {/* Elementos arrastrables disponibles flotando (lado izquierdo) */}
@@ -591,6 +600,10 @@ export default function PointAndDragMechanic({
               <div
                 className={`flex flex-col items-center gap-4 ${
                   isCompactLayout ? "md:gap-3" : "md:gap-6"
+                } ${
+                  isDenseLayout
+                    ? "md:grid md:grid-cols-2 md:items-start md:justify-items-center"
+                    : ""
                 }`}
               >
                 {/* Zonas de destino flotando (distribución vertical espacial) */}

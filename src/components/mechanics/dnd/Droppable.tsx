@@ -14,9 +14,11 @@ export const Droppable = ({ target, compact }: DroppableProps) => {
   const { setNodeRef, isOver } = useDroppable({ id: target.id });
   return (
     <div
-      className={`flex w-full max-w-sm flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-white/30 bg-white/5 text-center shadow-lg backdrop-blur-sm transition-all ${
-        compact ? "px-3 py-2 md:px-4 md:py-3" : "px-4 py-4"
-      } ${target.alignment} `}
+      className={`flex w-full flex-col items-center justify-center rounded-xl border-2 border-dashed border-white/30 bg-white/5 text-center shadow-lg backdrop-blur-sm transition-all ${
+        compact
+          ? "gap-1 md:gap-2 px-3 py-2 md:px-3 md:py-2 max-w-xs"
+          : "gap-2 px-4 py-4 max-w-sm"
+      } ${compact ? "" : target.alignment} `}
       ref={setNodeRef}
       key={target.id}
       style={{
@@ -30,14 +32,16 @@ export const Droppable = ({ target, compact }: DroppableProps) => {
             src={target.imageUrl}
             alt={target.label || "Zona de destino"}
             className={`object-cover transition-all animate-[pulse_2.5s_ease-in-out_infinite] ${
-              compact ? "h-10 w-10 md:h-16 md:w-16" : "h-12 w-12 md:h-20 md:w-20"
+              compact ? "h-10 w-10 md:h-14 md:w-14" : "h-12 w-12 md:h-20 md:w-20"
             }`}
           />
         )}
         {target.label && (
           <span
-            className={`font-bold font-timonela-title text-white break-words leading-snug hover:filter animate-[glow-pulse_3s_ease-in-out_infinite] ${
-              compact ? "text-base md:text-2xl" : "text-base md:text-xl md:text-3xl"
+            className={`font-bold font-timonela-title text-white break-words hover:filter animate-[glow-pulse_3s_ease-in-out_infinite] ${
+              compact
+                ? "text-base md:text-xl leading-tight"
+                : "text-base md:text-xl md:text-3xl leading-snug"
             }`}
             style={{ WebkitTextStroke: "1px black" }} // Contorno de texto para mejor visibilidad
           >
@@ -46,8 +50,10 @@ export const Droppable = ({ target, compact }: DroppableProps) => {
         )}
         {!target.label && !target.imageUrl && (
           <span
-            className={`font-bold font-timonela-title text-white break-words leading-snug hover:filter animate-[glow-pulse_3s_ease-in-out_infinite] ${
-              compact ? "text-base md:text-2xl" : "text-base md:text-xl md:text-3xl"
+            className={`font-bold font-timonela-title text-white break-words hover:filter animate-[glow-pulse_3s_ease-in-out_infinite] ${
+              compact
+                ? "text-base md:text-xl leading-tight"
+                : "text-base md:text-xl md:text-3xl leading-snug"
             }`}
             style={{ WebkitTextStroke: "1px black" }} // Contorno de texto para mejor visibilidad
           >
