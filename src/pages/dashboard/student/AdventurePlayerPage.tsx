@@ -1431,13 +1431,7 @@ export default function AdventurePlayerPage() {
 
     const supportsQuestions =
       currentChallenge.mechanic_type?.supports_questions ?? true;
-    const baseChallengeReward = currentChallenge.reward_amount || 0;
-    const effectiveReward =
-      results.rewardEarned !== 0
-        ? results.rewardEarned
-        : baseChallengeReward > 0
-        ? -baseChallengeReward
-        : 0;
+    const effectiveReward = results.rewardEarned ?? 0;
 
     // === DEBUG DE DOBLONES ===
     console.log("=== DOUBLOONS DEBUG ===");
