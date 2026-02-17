@@ -160,7 +160,7 @@ function UserPositionCard({ userPosition, username, rankingMode: _rankingMode, l
 
 function LibreRankingTable({ data, userPosition: _userPosition, onLoadMore, hasMore, loading }: LibreRankingTableProps) {
   return (
-    <div className="w-full h-full overflow-auto max-h-[calc(100vh-300px)] scrollbar-thin">
+    <div className="w-full h-full overflow-auto max-h-[calc(100svh-300px)] scrollbar-thin">
       <div className="overflow-x-auto">
         <table className="w-full min-w-[700px]">
           <thead className="sticky top-0 bg-black/60 z-10">
@@ -208,7 +208,7 @@ function LibreRankingTable({ data, userPosition: _userPosition, onLoadMore, hasM
 
 function AulaIndividualRankingTable({ data, userPosition: _userPosition, onLoadMore, hasMore, loading }: AulaIndividualRankingTableProps) {
   return (
-    <div className="w-full h-full overflow-auto max-h-[calc(100vh-300px)] scrollbar-thin">
+    <div className="w-full h-full overflow-auto max-h-[calc(100svh-300px)] scrollbar-thin">
       <div className="overflow-x-auto">
         <table className="w-full min-w-[600px]">
           <thead className="sticky top-0 bg-black/60 z-10">
@@ -257,7 +257,7 @@ function AulaIndividualRankingTable({ data, userPosition: _userPosition, onLoadM
 
 function AulaGrupalRankingTable({ data, userPosition: _userPosition, onLoadMore, hasMore, loading }: AulaGrupalRankingTableProps) {
   return (
-    <div className="w-full h-full overflow-auto max-h-[calc(100vh-300px)] scrollbar-thin">
+    <div className="w-full h-full overflow-auto max-h-[calc(100svh-300px)] scrollbar-thin">
       <div className="overflow-x-auto">
         <table className="w-full min-w-[800px]">
           <thead className="sticky top-0 bg-black/60 z-10">
@@ -419,7 +419,7 @@ export default function RankingPage() {
   if (userLoading || modeLoading) {
     return (
       <div
-        className="w-full h-screen fixed top-0 left-0 overflow-hidden flex items-center justify-center"
+        className="w-full min-h-screen min-h-[100svh] fixed top-0 left-0 overflow-hidden flex items-center justify-center"
         style={{
           backgroundImage: 'url("/bg/conceptArtEspacio.webp")',
           backgroundSize: 'cover',
@@ -438,7 +438,7 @@ export default function RankingPage() {
 
   return (
     <div
-      className="w-full h-screen fixed top-0 left-0 overflow-auto"
+      className="w-full min-h-screen min-h-[100svh] fixed top-0 left-0 overflow-auto"
       style={{
         backgroundImage: 'url("/bg/conceptArtEspacio.webp")',
         backgroundSize: 'cover',

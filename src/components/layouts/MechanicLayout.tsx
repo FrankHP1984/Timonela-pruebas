@@ -47,7 +47,7 @@ export default function MechanicLayout({
   }
 
   return (
-    <div className="w-full h-screen flex flex-col bg-transparent">
+    <div className="w-full min-h-screen min-h-[100svh] flex flex-col bg-transparent">
       {/* Header común */}
       <header className="flex justify-between items-center shadow-lg p-4 relative">
         {/* Logo */}
@@ -80,7 +80,7 @@ export default function MechanicLayout({
       </header>
 
       {/* Área principal de la mecánica */}
-      <main className="flex-1 overflow-auto flex items-center justify-center p-8">
+      <main className="flex-1 overflow-auto flex items-center justify-center p-4 md:p-8">
         {children}
       </main>
 

@@ -35,14 +35,14 @@ export default function StudentHomePage() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center p-4 bg-background">
+      <div className="min-h-screen min-h-[100svh] flex items-center justify-center p-4 bg-background">
         <p>Cargando...</p>
       </div>
     )
   }
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center p-6 bg-background relative">
+    <div className="min-h-screen min-h-[100svh] flex flex-col items-center justify-center p-6 bg-background relative">
       {/* Botón de logout en la parte superior derecha */}
       <div className="absolute top-4 right-4">
         <LogoutButton />

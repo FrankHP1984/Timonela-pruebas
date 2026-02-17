@@ -21,7 +21,7 @@ export default function ReflectionFeedbackModal({
 }: ReflectionFeedbackModalProps) {
   return (
     <Dialog open={open} onOpenChange={() => {}}>
-      <DialogContent className="sm:max-w-2xl">
+      <DialogContent className="sm:max-w-2xl max-h-[90svh] overflow-y-auto">
         <div className="flex flex-col gap-4 py-2">
           <h3 className="text-2xl font-bold font-timonela-title text-indigo-800">
             {title}

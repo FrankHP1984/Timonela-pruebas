@@ -1683,7 +1683,7 @@ export default function AdventurePlayerPage() {
     const firstChallenge = challenges[0] || null;
     return (
       <div
-        className="w-full h-screen flex items-center justify-center relative"
+        className="w-full min-h-screen min-h-[100svh] flex items-center justify-center relative"
         style={{
           // Usar imagen de carga del primer reto si está disponible, sino gradiente por defecto
           backgroundImage: firstChallenge?.loading_image_url
@@ -1717,7 +1717,7 @@ export default function AdventurePlayerPage() {
 
   if (!adventure) {
     return (
-      <div className="w-full h-screen flex items-center justify-center bg-gradient-to-br from-blue-900 via-purple-900 to-indigo-900">
+      <div className="w-full min-h-screen min-h-[100svh] flex items-center justify-center bg-gradient-to-br from-blue-900 via-purple-900 to-indigo-900">
         <div className="text-white text-xl">Aventura no encontrada</div>
       </div>
     );
@@ -1765,12 +1765,12 @@ export default function AdventurePlayerPage() {
   ) {
     return (
       <div
-        className="w-full h-screen relative flex flex-col overflow-hidden transition-all duration-500"
+        className="w-full min-h-screen min-h-[100svh] relative flex flex-col overflow-hidden transition-all duration-500"
         style={{
           backgroundImage: `url(${getCurrentBackgroundImage()})`,
           backgroundSize: "cover",
           backgroundPosition: "center",
-          backgroundAttachment: "fixed",
+          backgroundAttachment: "scroll",
         }}
       >
         {/* === HEADER MÍNIMO PARA ESCENAS === */}
@@ -1853,12 +1853,12 @@ export default function AdventurePlayerPage() {
 
   return (
     <div
-      className="w-full h-screen relative flex flex-col overflow-hidden transition-all duration-500"
+      className="w-full min-h-screen min-h-[100svh] relative flex flex-col overflow-hidden transition-all duration-500"
       style={{
         backgroundImage: `url(${getCurrentBackgroundImage()})`,
         backgroundSize: "cover",
         backgroundPosition: "center",
-        backgroundAttachment: "fixed",
+        backgroundAttachment: "scroll",
       }}
     >
       {/* === OVERLAY PARA LEGIBILIDAD === */}

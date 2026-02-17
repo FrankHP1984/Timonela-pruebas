@@ -7,6 +7,7 @@ import { PublicRoute } from './components/PublicRoute'
 import { LoadingWrapper } from './components/LoadingWrapper'
 import { ROUTES } from './constants/routes'
 import { Toaster } from '@/components/ui/sonner'
+import { OrientationLock } from '@/components/OrientationLock'
 
 // Páginas públicas
 import LoginPage from './pages/LoginPage'
@@ -191,7 +192,9 @@ function App() {
             path={ROUTES.HOME.STUDENT}
             element={
               <ProtectedRoute requiredRole="student" checkProfile={true} checkAdditionalForm={true}>
-                <StudentHomePage />
+                <OrientationLock>
+                  <StudentHomePage />
+                </OrientationLock>
               </ProtectedRoute>
             }
           />
@@ -574,7 +577,9 @@ function App() {
             path="/dashboard/student"
             element={
               <ProtectedRoute requiredRole="student" checkProfile={true}>
-                <StudentDashboardPage />
+                <OrientationLock>
+                  <StudentDashboardPage />
+                </OrientationLock>
               </ProtectedRoute>
             }
           />
@@ -582,7 +587,9 @@ function App() {
             path="/dashboard/student/ranking"
             element={
               <ProtectedRoute requiredRole="student" checkProfile={true}>
-                <RankingPage />
+                <OrientationLock>
+                  <RankingPage />
+                </OrientationLock>
               </ProtectedRoute>
             }
           />
@@ -592,7 +599,9 @@ function App() {
             path="/play/:adventureId"
             element={
               <ProtectedRoute requiredRole="student" checkProfile={true}>
-                <AdventurePlayerPage />
+                <OrientationLock>
+                  <AdventurePlayerPage />
+                </OrientationLock>
               </ProtectedRoute>
             }
           />
