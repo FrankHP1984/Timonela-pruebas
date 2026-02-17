@@ -109,13 +109,13 @@ export function useAdventureSession(studentId: string, adventureId: string) {
     }
 
     // PASO 1: SIEMPRE acumular doblones Y score por reto completado (todo o nada)
-    if (doubloons > 0 || mechanicScore > 0) {
+    if (doubloons !== 0 || mechanicScore !== 0) {
       setSession(prev => {
         if (!prev) return prev
         return {
           ...prev,
-          totalScore: prev.totalScore + mechanicScore,
-          totalDoubloons: prev.totalDoubloons + doubloons,
+          totalScore: Math.max(0, prev.totalScore + mechanicScore),
+          totalDoubloons: Math.max(0, prev.totalDoubloons + doubloons),
           mechanicsCompleted: prev.mechanicsCompleted + 1 // Contar mecánica completada
         }
       })

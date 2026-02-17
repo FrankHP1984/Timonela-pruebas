@@ -72,6 +72,10 @@ const ChallengeCompletedModal: React.FC<ChallengeCompletedModalProps> = ({
               <p className="text-xl font-bold text-yellow-600 font-timonela-title">
                 {rewardAmount} doblones
               </p>
+            ) : rewardAmount < 0 ? (
+              <p className="text-xl font-bold text-red-600 font-timonela-title">
+                {rewardAmount} doblones
+              </p>
             ) : (
               <p className="text-lg font-bold text-gray-600 font-timonela-title">
                 0 doblones
@@ -85,7 +89,7 @@ const ChallengeCompletedModal: React.FC<ChallengeCompletedModalProps> = ({
             soundType="primary"
             soundVolume={0.8}
           >
-            {rewardAmount > 0 ? "Recoger" : "Continuar"}
+            {rewardAmount !== 0 ? "Recoger" : "Continuar"}
           </SoundButton>
           <SoundButton
             onClick={repeatChallenge}

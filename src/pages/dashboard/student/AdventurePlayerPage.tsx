@@ -1431,11 +1431,19 @@ export default function AdventurePlayerPage() {
 
     const supportsQuestions =
       currentChallenge.mechanic_type?.supports_questions ?? true;
+    const baseChallengeReward = currentChallenge.reward_amount || 0;
+    const effectiveReward =
+      results.rewardEarned !== 0
+        ? results.rewardEarned
+        : baseChallengeReward > 0
+        ? -baseChallengeReward
+        : 0;
 
     // === DEBUG DE DOBLONES ===
     console.log("=== DOUBLOONS DEBUG ===");
     console.log("Challenge reward_amount:", currentChallenge.reward_amount);
     console.log("Results rewardEarned:", results.rewardEarned);
+    console.log("Effective reward applied:", effectiveReward);
     console.log("Results score (mechanic):", results.score);
     console.log("Supports questions:", supportsQuestions);
     console.log("Current session totalScore BEFORE:", session?.totalScore || 0);
@@ -1450,13 +1458,13 @@ export default function AdventurePlayerPage() {
       currentChallenge.id, // ID del reto
       results.mechanicType, // Tipo de mecánica (drag-drop, multiple-choice, etc.)
       supportsQuestions, // Si la mecánica soporta preguntas
-      results.rewardEarned, // 💰 Doblones ganados (ya calculados)
+      effectiveReward, // 💰 Doblones netos (positivo si acierta, negativo si falla)
       results.score, // 📊 Score/puntaje de la mecánica (0-100)
       {
         // Datos adicionales para estadísticas
         score: results.score,
         totalQuestions: results.totalQuestions || results.answers.length,
-        allCorrect: results.rewardEarned > 0,
+        allCorrect: effectiveReward > 0,
         mechanicData: results.answers,
       }
     );
@@ -1478,11 +1486,11 @@ export default function AdventurePlayerPage() {
     // ========================================
 
     // === GUARDAR RECOMPENSA PARA EL MODAL ===
-    setCurrentChallengeReward(results.rewardEarned);
+    setCurrentChallengeReward(effectiveReward);
     setShowChallengeCompletedModal(true); // Mostrar modal de reto completado
 
     // === EFECTOS DE SONIDO SEGÚN EL RESULTADO ===
-    if (results.rewardEarned > 0) {
+    if (effectiveReward > 0) {
       playSoundEffect("bien-hecho", 0.9); // Sonido de éxito
     } else {
       playSoundEffect("por-poco", 0.7); // Sonido de "casi lo logras"
@@ -1490,10 +1498,10 @@ export default function AdventurePlayerPage() {
 
     // === DEBUG DEL MODAL ===
     console.log("=== MODAL DEBUG ===");
-    console.log("Setting currentChallengeReward to:", results.rewardEarned);
+    console.log("Setting currentChallengeReward to:", effectiveReward);
     console.log(
       "Showing challenge completed modal with reward:",
-      results.rewardEarned
+      effectiveReward
     );
     console.log("==================");
 
@@ -1520,6 +1528,8 @@ export default function AdventurePlayerPage() {
     const message =
       currentChallengeReward > 0
         ? `¡Perfecto! +${currentChallengeReward} doblones recogidos`
+        : currentChallengeReward < 0
+        ? `Reto fallado: ${currentChallengeReward} doblones`
         : `¡Reto completado! Sigue intentando para ganar doblones.`;
     toast.success(message);
 
@@ -2237,12 +2247,12 @@ export default function AdventurePlayerPage() {
         rewardAmount={currentChallengeReward} // Cantidad de doblones ganados
         onCollect={handleCollectReward} // Función que se ejecuta al hacer click en "Recoger"
         title={
-          currentChallengeReward > 0 ? "¡Reto superado!" : "¡Reto completado!"
+          currentChallengeReward > 0 ? "¡Reto superado!" : currentChallengeReward < 0 ? "¡Reto fallado!" : "¡Reto completado!"
         } // Título dinámico
         description={
           currentChallengeReward > 0
             ? "Tu recompensa por la valentía demostrada en este desafío son"
-            : "¡Buen intento! Sigue practicando para mejorar tus habilidades."
+            : currentChallengeReward < 0 ? "Se han descontado doblones por fallar este reto." : "¡Buen intento! Sigue practicando para mejorar tus habilidades."
         }
         repeatChallenge={() => {
           setShowChallengeCompletedModal(false);
@@ -2401,3 +2411,4 @@ export default function AdventurePlayerPage() {
 // EXPORTACIÓN DEL COMPONENTE
 // ========================================
 // Exporta el componente AdventurePlayerPage como default para su uso en el router
+
