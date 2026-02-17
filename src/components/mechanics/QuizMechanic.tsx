@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import {
   Challenge,
   ChallengeQuestion,
@@ -55,6 +55,40 @@ export default function QuizMechanic({
   const gameContentService = new GameContentService();
 
   useEffect(() => {
+    const loadQuestionsWithOptions = async () => {
+      try {
+        setIsLoading(true);
+        const questionsWithOptionsData: QuestionWithOptions[] = [];
+
+        for (const question of questions) {
+          if (question.question_type === "multiple_choice") {
+            const optionsResult = await gameContentService.getAnswerOptions(
+              question.id
+            );
+            if (optionsResult.data && !optionsResult.error) {
+              questionsWithOptionsData.push({
+                ...question,
+                answer_options: optionsResult.data.sort(
+                  (a, b) => (a.order_num || 0) - (b.order_num || 0)
+                ),
+              });
+            } else {
+              questionsWithOptionsData.push(question);
+            }
+          } else {
+            questionsWithOptionsData.push(question);
+          }
+        }
+
+        setQuestionsWithOptions(questionsWithOptionsData);
+      } catch (error) {
+        console.error("Error loading questions with options:", error);
+        toast.error("Error al cargar las preguntas");
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
     loadQuestionsWithOptions();
   }, [questions]);
 
@@ -64,40 +98,6 @@ export default function QuizMechanic({
       onProgress(progress);
     }
   }, [currentQuestionIndex, questions.length, onProgress]);
-
-  const loadQuestionsWithOptions = async () => {
-    try {
-      setIsLoading(true);
-      const questionsWithOptionsData: QuestionWithOptions[] = [];
-
-      for (const question of questions) {
-        if (question.question_type === "multiple_choice") {
-          const optionsResult = await gameContentService.getAnswerOptions(
-            question.id
-          );
-          if (optionsResult.data && !optionsResult.error) {
-            questionsWithOptionsData.push({
-              ...question,
-              answer_options: optionsResult.data.sort(
-                (a, b) => (a.order_num || 0) - (b.order_num || 0)
-              ),
-            });
-          } else {
-            questionsWithOptionsData.push(question);
-          }
-        } else {
-          questionsWithOptionsData.push(question);
-        }
-      }
-
-      setQuestionsWithOptions(questionsWithOptionsData);
-    } catch (error) {
-      console.error("Error loading questions with options:", error);
-      toast.error("Error al cargar las preguntas");
-    } finally {
-      setIsLoading(false);
-    }
-  };
   const getCurrentQuestion = (): QuestionWithOptions | null => {
     return questionsWithOptions[currentQuestionIndex] || null;
   };
