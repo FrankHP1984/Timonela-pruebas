@@ -108,19 +108,18 @@ export function useAdventureSession(studentId: string, adventureId: string) {
       return
     }
 
-    // PASO 1: SIEMPRE acumular doblones Y score por reto completado (todo o nada)
-    if (doubloons > 0 || mechanicScore > 0) {
-      setSession(prev => {
-        if (!prev) return prev
-        return {
-          ...prev,
-          totalScore: prev.totalScore + mechanicScore,
-          totalDoubloons: prev.totalDoubloons + doubloons,
-          mechanicsCompleted: prev.mechanicsCompleted + 1 // Contar mecánica completada
-        }
-      })
-      console.log(`Reto completado: +${mechanicScore} puntos, +${doubloons} doblones (Score acumulado: ${session.totalScore + mechanicScore}, Mecánicas: ${session.mechanicsCompleted + 1}, Doblones totales: ${session.totalDoubloons + doubloons})`)
-    }
+    // PASO 1: Acumular doblones y score por reto completado.
+    // La mecánica cuenta como completada incluso cuando el neto sea 0.
+    setSession(prev => {
+      if (!prev) return prev
+      return {
+        ...prev,
+        totalScore: Math.max(0, prev.totalScore + mechanicScore),
+        totalDoubloons: Math.max(0, prev.totalDoubloons + doubloons),
+        mechanicsCompleted: prev.mechanicsCompleted + 1
+      }
+    })
+    console.log(`Reto completado: +${mechanicScore} puntos, +${doubloons} doblones (Score acumulado: ${session.totalScore + mechanicScore}, Mecánicas: ${session.mechanicsCompleted + 1}, Doblones totales: ${session.totalDoubloons + doubloons})`)
 
     // PASO 2: Solo agregar respuesta de interacción si la mecánica NO soporta preguntas
     // (Para mecánicas como Pause que no tienen preguntas asociadas)

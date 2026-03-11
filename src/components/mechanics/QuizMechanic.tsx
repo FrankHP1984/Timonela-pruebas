@@ -182,7 +182,8 @@ export default function QuizMechanic({
       }
     }
 
-    // Calcular score
+    // Calcular score con penalización:
+    // +1 por acierto y -1 por fallo (normalizado a rango [-1, 1])
     let correctAnswers = 0;
     questionsWithOptions.forEach((question) => {
       if (question.answer_options) {
@@ -215,9 +216,18 @@ export default function QuizMechanic({
       }
     });
 
-    const score = correctAnswers / questionsWithOptions.length;
+    const totalQuestions = questionsWithOptions.length;
+    const incorrectAnswers = Math.max(totalQuestions - correctAnswers, 0);
+    const score =
+      totalQuestions > 0
+        ? (correctAnswers - incorrectAnswers) / totalQuestions
+        : 0;
+
+    // Recompensa/pérdida por reto:
+    // si se supera el reto: +reward, si se falla: -reward.
     const allCorrect = correctAnswers === questionsWithOptions.length;
-    const rewardEarned = allCorrect ? challenge.reward_amount || 0 : 0;
+    const challengeReward = challenge.reward_amount || 10;
+    const rewardEarned = allCorrect ? challengeReward : -challengeReward;
 
     const results: MechanicResults = {
       challengeId: challenge.id,
