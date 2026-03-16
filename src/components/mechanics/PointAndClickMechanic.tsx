@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect, useRef, useCallback } from "react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
 import {
   Challenge,
   ChallengeQuestion,
@@ -15,8 +15,8 @@ interface ClickableObject {
   id: string;
   x: number; // Coordenada X (porcentaje 0-100)
   y: number; // Coordenada Y (porcentaje 0-100)
-  width: number; // Ancho del Ã¡rea clicable (porcentaje)
-  height: number; // Alto del Ã¡rea clicable (porcentaje)
+  width: number; // Ancho del área clicable (porcentaje)
+  height: number; // Alto del área clicable (porcentaje)
   type: "target" | "avoid"; // target = debe ser eliminado, avoid = no tocar
   label: string;
   image_url?: string; // Opcional: imagen del objeto
@@ -25,9 +25,9 @@ interface ClickableObject {
 
 interface PointAndClickConfig {
   objects: ClickableObject[];
-  time_limit?: number; // Tiempo lÃ­mite en segundos
+  time_limit?: number; // Tiempo límite en segundos
   instructions: string;
-  success_threshold: number; // NÃºmero mÃ¡ximo de clics permitidos
+  success_threshold: number; // Número máximo de clics permitidos
 }
 
 interface PointAndClickMechanicProps {
@@ -61,12 +61,6 @@ export default function PointAndClickMechanic({
   const [allClickedObjects, setAllClickedObjects] = useState<Set<string>>(
     new Set()
   );
-  const [questionClickedMap, setQuestionClickedMap] = useState<
-    Record<string, string[]>
-  >({});
-  const [questionClickCountMap, setQuestionClickCountMap] = useState<
-    Record<string, number>
-  >({});
   const [objectToQuestionMap, setObjectToQuestionMap] = useState<
     Map<string, string>
   >(new Map());
@@ -88,7 +82,6 @@ export default function PointAndClickMechanic({
   const timerRef = useRef<NodeJS.Timeout | null>(null);
   const particleTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const currentQuestionIndexRef = useRef(currentQuestionIndex);
-  const clickedObjectsRef = useRef(clickedObjects);
   const totalQuestionsRef = useRef(totalQuestions);
   const questionsRef = useRef(questions);
   const onProgressRef = useRef(onProgress);
@@ -99,7 +92,6 @@ export default function PointAndClickMechanic({
   // Actualizar refs cuando cambien los valores
   useEffect(() => {
     currentQuestionIndexRef.current = currentQuestionIndex;
-    clickedObjectsRef.current = clickedObjects;
     totalQuestionsRef.current = totalQuestions;
     questionsRef.current = questions;
     onProgressRef.current = onProgress;
@@ -107,7 +99,6 @@ export default function PointAndClickMechanic({
     totalClicksRef.current = totalClicks;
   }, [
     currentQuestionIndex,
-    clickedObjects,
     totalQuestions,
     questions,
     onProgress,
@@ -115,7 +106,7 @@ export default function PointAndClickMechanic({
     totalClicks,
   ]);
 
-  // FunciÃ³n para precargar imÃ¡genes
+  // Función para precargar imágenes
   const preloadImage = (url: string): Promise<void> => {
     return new Promise((resolve) => {
       const img = new Image();
@@ -132,11 +123,11 @@ export default function PointAndClickMechanic({
     });
   };
 
-  // FunciÃ³n para verificar si todas las imÃ¡genes estÃ¡n cargadas
+  // Función para verificar si todas las imágenes están cargadas
   const checkAllImagesLoaded = async () => {
     const allImageUrls: string[] = [];
 
-    // Recopilar todas las URLs de imÃ¡genes de los objetos
+    // Recopilar todas las URLs de imágenes de los objetos
     questions.forEach((q) => {
       if (q.configuration) {
         const cfg = q.configuration as PointAndClickConfig;
@@ -146,13 +137,13 @@ export default function PointAndClickMechanic({
       }
     });
 
-    // Si no hay imÃ¡genes, marcar como listo inmediatamente
+    // Si no hay imágenes, marcar como listo inmediatamente
     if (allImageUrls.length === 0) {
       setIsLoadingResources(false);
       return;
     }
 
-    // Precargar todas las imÃ¡genes
+    // Precargar todas las imágenes
     try {
       await Promise.all(allImageUrls.map((url) => preloadImage(url)));
       setIsLoadingResources(false);
@@ -160,17 +151,17 @@ export default function PointAndClickMechanic({
       console.warn("Error preloading images:", error);
       setIsLoadingResources(false); // Continuar aunque haya errores
     }
-  }; // Cargar configuraciÃ³n desde la primera pregunta
+  }; // Cargar configuración desde la primera pregunta
   useEffect(() => {
     if (questions.length > 0 && questions[0].configuration) {
       setIsLoadingResources(true); // Iniciar loading
-      setLoadedImages(new Set()); // Limpiar imÃ¡genes cargadas
+      setLoadedImages(new Set()); // Limpiar imágenes cargadas
 
       const questionConfig = questions[0].configuration as PointAndClickConfig;
       setConfig(questionConfig);
       setTimeLeft(questionConfig.time_limit || 60);
 
-      // Calcular cantidad de objetivos para informaciÃ³n
+      // Calcular cantidad de objetivos para información
       const targetCount = questionConfig.objects.filter(
         (obj) => obj.type === "target"
       ).length;
@@ -183,10 +174,10 @@ export default function PointAndClickMechanic({
       console.log("Target count:", targetCount);
       console.log("==================");
 
-      // Precargar todas las imÃ¡genes despuÃ©s de configurar
+      // Precargar todas las imágenes después de configurar
       setTimeout(async () => {
         await checkAllImagesLoaded();
-      }, 100); // PequeÃ±o delay para asegurar que los estados se actualicen
+      }, 100); // Pequeño delay para asegurar que los estados se actualicen
     }
   }, [questions, challenge]);
 
@@ -198,8 +189,8 @@ export default function PointAndClickMechanic({
     );
     // setGameStarted(false) // Evitar reiniciar el estado de inicio por cada pregunta
 
-    // IMPORTANTE: Solo resetear gameEnded si realmente hay mÃ¡s preguntas
-    // Si estamos en la Ãºltima pregunta y ya terminÃ³, no resetear gameEnded
+    // IMPORTANTE: Solo resetear gameEnded si realmente hay más preguntas
+    // Si estamos en la última pregunta y ya terminó, no resetear gameEnded
     if (currentQuestionIndex < totalQuestions - 1) {
       console.log(
         "[RESET] Not the last question, resetting gameEnded to false"
@@ -219,7 +210,7 @@ export default function PointAndClickMechanic({
       if (q.configuration) {
         const cfg = q.configuration as PointAndClickConfig;
         cfg.objects.forEach((obj) => {
-          // Si el objeto ya existe, reemplazarlo (por si se actualizÃ³)
+          // Si el objeto ya existe, reemplazarlo (por si se actualizó)
           const idx = mergedObjects.findIndex((o) => o.id === obj.id);
           if (idx !== -1) {
             mergedObjects[idx] = obj;
@@ -233,7 +224,7 @@ export default function PointAndClickMechanic({
     });
     setAllObjects(mergedObjects);
     setObjectToQuestionMap(questionMap);
-    // No reiniciar allClickedObjects aquÃ­, para que sea global a todo el reto
+    // No reiniciar allClickedObjects aquí, para que sea global a todo el reto
     if (questions[currentQuestionIndex]?.configuration) {
       const questionConfig = questions[currentQuestionIndex]
         .configuration as PointAndClickConfig;
@@ -275,11 +266,6 @@ export default function PointAndClickMechanic({
           "[TIMER] Current progress before advancing:",
           Array.from(allClickedObjectsRef.current)
         );
-        saveQuestionProgress(
-          currentQuestionIndexRef.current,
-          clickedObjectsRef.current,
-          totalClicksRef.current
-        );
         // Avanzar a la siguiente pregunta
         const newIndex = currentQuestionIndexRef.current + 1;
         setCurrentQuestionIndex(newIndex);
@@ -305,7 +291,7 @@ export default function PointAndClickMechanic({
           Array.from(allClickedObjectsRef.current)
         );
         console.log("[TIMER] Final total clicks:", totalClicksRef.current);
-        // Terminar el juego - solo establecer gameEnded, el useEffect se encargarÃ¡ de llamar endGame
+        // Terminar el juego - solo establecer gameEnded, el useEffect se encargará de llamar endGame
         setGameEnded(true);
       }
     }
@@ -316,9 +302,9 @@ export default function PointAndClickMechanic({
         clearTimeout(timerRef.current);
       }
     };
-  }, [gameStarted, gameEnded, timeLeft, saveQuestionProgress]); // Simplificar dependencias
+  }, [gameStarted, gameEnded, timeLeft]); // Simplificar dependencias
 
-  // Limpiar efectos de partÃ­culas
+  // Limpiar efectos de partículas
   useEffect(() => {
     if (particles.length > 0) {
       particleTimeoutRef.current = setTimeout(() => {
@@ -338,29 +324,12 @@ export default function PointAndClickMechanic({
     onCompleteCalledRef.current = false; // Reset para permitir nuevo modal al final
     setGameStarted(true);
     setStartTime(Date.now());
-    // Reiniciar tiempo aquÃ­
+    // Reiniciar tiempo aquí
     if (config?.time_limit) {
       setTimeLeft(config.time_limit);
     }
     if (onProgress) onProgress(10);
   };
-
-  const saveQuestionProgress = useCallback(
-    (questionIdx: number, clickedSet: Set<string>, clicksCount: number) => {
-      const question = questions[questionIdx];
-      if (!question) return;
-
-      setQuestionClickedMap((prev) => ({
-        ...prev,
-        [question.id]: Array.from(clickedSet),
-      }));
-      setQuestionClickCountMap((prev) => ({
-        ...prev,
-        [question.id]: clicksCount,
-      }));
-    },
-    [questions]
-  );
 
   const endGame = useCallback(
     (finalClickedObjects?: Set<string>, finalTotalClicks?: number) => {
@@ -411,7 +380,7 @@ export default function PointAndClickMechanic({
         currentClickedObjects.has(obj.id)
       );
       // LOGS DETALLADOS PARA DEPURAR
-      console.log("--- DEPURACIÃ“N DE ELIMINACIÃ“N DE OBJETIVOS ---");
+      console.log("--- DEPURACIÓN DE ELIMINACIÓN DE OBJETIVOS ---");
       console.log(
         "IDs de targetObjects:",
         targetObjects.map((obj) => obj.id)
@@ -428,7 +397,7 @@ export default function PointAndClickMechanic({
       console.log("Cantidad de clickedTargets:", clickedTargets.length);
       const allTargetsEliminated =
         clickedTargets.length === targetObjects.length;
-      console.log("Â¿Todos los targets eliminados?:", allTargetsEliminated);
+      console.log("¿Todos los targets eliminados?:", allTargetsEliminated);
       if (!allTargetsEliminated) {
         const idsFaltantes = targetObjects
           .map((obj) => obj.id)
@@ -439,7 +408,7 @@ export default function PointAndClickMechanic({
         currentTotalClicks <= (config?.success_threshold || 5);
       const noAvoidObjectsClicked = clickedAvoidObjects.length === 0;
 
-      // LOGS ESPECÃFICOS PARA LÃ“GICA DE PÃ‰RDIDA
+      // LOGS ESPECÍFICOS PARA LÓGICA DE PÉRDIDA
       console.log("=== LOSS CONDITIONS DEBUG ===");
       console.log("1. All targets eliminated?", allTargetsEliminated);
       console.log(
@@ -454,81 +423,30 @@ export default function PointAndClickMechanic({
       );
       console.log("=== LOSS REASONS ===");
       if (!allTargetsEliminated)
-        console.log("âŒ LOSS REASON: Not all targets eliminated");
+        console.log("❌ LOSS REASON: Not all targets eliminated");
       if (!withinClickLimit)
-        console.log("âŒ LOSS REASON: Exceeded click limit");
+        console.log("❌ LOSS REASON: Exceeded click limit");
       if (!noAvoidObjectsClicked)
-        console.log("âŒ LOSS REASON: Clicked avoid objects");
+        console.log("❌ LOSS REASON: Clicked avoid objects");
       console.log("=============================");
 
-      // Cálculo final por pregunta (se calcula más abajo).
+      // CÁLCULO DE SCORE SIMPLIFICADO
+      // Score = elementos correctos clickeados / total elementos correctos (escala 0-1)
+
+      const correctClicks = clickedTargets.length; // Elementos correctos clickeados
+      const totalCorrectElements = targetObjects.length; // Total de elementos que debían clickearse
+
+      // Calcular score como proporción (0-1)
+      const finalScore =
+        totalCorrectElements > 0 ? correctClicks / totalCorrectElements : 0;
+
+      // Condición para ganar doblones (sistema todo o nada para recompensas)
       console.log("Calculating final score...");
       console.log("Target objects eliminados:", allTargetsEliminated);
       console.log("Within click limit:", withinClickLimit);
       console.log("No avoid objects clicked:", noAvoidObjectsClicked);
-      const currentQuestionPassed =
+      const passed =
         allTargetsEliminated && withinClickLimit && noAvoidObjectsClicked;
-
-      // Guardar progreso de la pregunta actual antes del cÃ¡lculo final
-      saveQuestionProgress(
-        currentQuestionIndexRef.current,
-        currentClickedObjects,
-        currentTotalClicks
-      );
-
-      // EvaluaciÃ³n por pregunta para todo el reto
-      let correctQuestions = 0;
-      let incorrectQuestions = 0;
-
-      questions.forEach((question, index) => {
-        const questionConfig = question.configuration as PointAndClickConfig;
-        const questionObjects = questionConfig?.objects || [];
-        const questionTargets = questionObjects.filter(
-          (obj) => obj.type === "target"
-        );
-        const questionAvoid = questionObjects.filter((obj) => obj.type === "avoid");
-
-        const questionClickedIds =
-          index === currentQuestionIndexRef.current
-            ? Array.from(currentClickedObjects)
-            : questionClickedMap[question.id] || [];
-        const questionClickedSet = new Set(questionClickedIds);
-        const questionClicksCount =
-          index === currentQuestionIndexRef.current
-            ? currentTotalClicks
-            : questionClickCountMap[question.id] || 0;
-
-        const questionTargetsClicked = questionTargets.filter((obj) =>
-          questionClickedSet.has(obj.id)
-        );
-        const questionAvoidClicked = questionAvoid.filter((obj) =>
-          questionClickedSet.has(obj.id)
-        );
-
-        const questionAllTargetsEliminated =
-          questionTargetsClicked.length === questionTargets.length;
-        const questionWithinClickLimit =
-          questionClicksCount <= (questionConfig?.success_threshold || 5);
-        const questionNoAvoidClicked = questionAvoidClicked.length === 0;
-
-        const isQuestionCorrect =
-          questionAllTargetsEliminated &&
-          questionWithinClickLimit &&
-          questionNoAvoidClicked;
-
-        if (isQuestionCorrect) {
-          correctQuestions++;
-        } else {
-          incorrectQuestions++;
-        }
-      });
-
-      const finalScore =
-        totalQuestions > 0
-          ? (correctQuestions - incorrectQuestions) / totalQuestions
-          : 0;
-      const questionValue = challenge.reward_amount || 10;
-      const rewardEarned = (correctQuestions - incorrectQuestions) * questionValue;
 
       console.log("=== POINT & CLICK SCORE DEBUG ===");
       console.log("Target objects:", targetObjects.length);
@@ -561,19 +479,18 @@ export default function PointAndClickMechanic({
       console.log("Current total clicks:", currentTotalClicks);
       console.log("Click limit:", config?.success_threshold || 5);
       console.log("--- SCORE CALCULATION ---");
-      console.log("Question results:", {
-        correctQuestions,
-        incorrectQuestions,
-        totalQuestions,
-      });
-      console.log("Final score (-1..1):", finalScore.toFixed(3));
+      console.log("Correct clicks:", correctClicks, "/", totalCorrectElements);
+      console.log("Final score (0-1):", finalScore.toFixed(3));
       console.log("--- REWARD CALCULATION ---");
       console.log("All targets eliminated:", allTargetsEliminated);
       console.log("Within click limit:", withinClickLimit);
       console.log("No avoid objects clicked:", noAvoidObjectsClicked);
-      console.log("Current question passed:", currentQuestionPassed);
+      console.log("Passed (for reward):", passed);
       console.log("Challenge reward amount:", challenge.reward_amount);
-      console.log("Will earn reward:", rewardEarned);
+      console.log(
+        "Will earn reward:",
+        passed ? challenge.reward_amount || 0 : 0
+      );
       console.log("=====================================");
 
       if (onProgress) onProgress(100); // Crear resultados
@@ -584,8 +501,8 @@ export default function PointAndClickMechanic({
           const clickedObject = allObjects.find((obj) => obj.id === objId);
           const questionId = objectToQuestionMap.get(objId);
           console.log(
-            "currentQuestionPassed:",
-            currentQuestionPassed,
+            "passed:",
+            passed,
             "challnge reward:",
             challenge.reward_amount
           );
@@ -595,7 +512,7 @@ export default function PointAndClickMechanic({
             clicked: true,
             timestamp: Date.now(),
             isCorrect: clickedObject?.type === "target",
-            // Campos para compatibilidad con el sistema de sesiÃ³n
+            // Campos para compatibilidad con el sistema de sesión
             answerId: objId, // Para selected_option_id en UserAnswer
             answerText: clickedObject?.label || `Objeto ${objId}`,
             answerData: {
@@ -607,18 +524,22 @@ export default function PointAndClickMechanic({
             },
           };
         }),
-        score: finalScore,
+        score: finalScore, // 100 si gana, 0 si pierde (como QuizMechanic)
         totalQuestions: questions.length,
-        timeSpent,
-        rewardEarned,
+        timeSpent, // LÓGICA CORREGIDA: Todo o nada por reto
+        // Si se eliminaron TODOS los objetivos dentro del límite de clics, se otorgan TODOS los doblones del reto
+        // Si hay algún objetivo sin eliminar o se excedió el límite, se otorgan 0 doblones
+        rewardEarned: passed ? challenge.reward_amount || 0 : 0,
       };
 
       console.log("[ENDGAME] Point & Click completion results:", results);
       console.log(
-        "[ENDGAME] Current question result:",
-        currentQuestionPassed,
-        "Global question summary:",
-        `${correctQuestions}/${totalQuestions} correct`
+        "[ENDGAME] All targets eliminated:",
+        allTargetsEliminated,
+        "Within click limit:",
+        withinClickLimit,
+        "Passed:",
+        passed
       );
       console.log("[ENDGAME] About to call onComplete...");
 
@@ -653,13 +574,8 @@ export default function PointAndClickMechanic({
       startTime,
       allClickedObjects,
       allObjects,
-      questionClickedMap,
-      questionClickCountMap,
       objectToQuestionMap,
-      questions,
-      totalQuestions,
       totalClicks,
-      saveQuestionProgress,
     ]
   );
 
@@ -709,9 +625,8 @@ export default function PointAndClickMechanic({
       totalQuestions
     );
     if (currentQuestionIndex < totalQuestions - 1) {
-      saveQuestionProgress(currentQuestionIndex, clickedObjects, totalClicks);
       setCurrentQuestionIndex(currentQuestionIndex + 1);
-      // âœ… Reiniciar tiempo aquÃ­
+      // ✅ Reiniciar tiempo aquí
       const nextConfig = questions[currentQuestionIndex + 1]
         ?.configuration as PointAndClickConfig;
       const newTime = nextConfig?.time_limit || 60;
@@ -753,7 +668,7 @@ export default function PointAndClickMechanic({
       );
       return;
     }
-    // Verificar lÃ­mite de clics antes de procesar el clic
+    // Verificar límite de clics antes de procesar el clic
     if (totalClicks >= (config?.success_threshold || 5)) {
       console.log(
         "[CLICK] CLICK LIMIT REACHED! This should cause loss or progression."
@@ -764,7 +679,7 @@ export default function PointAndClickMechanic({
         "success_threshold:",
         config?.success_threshold
       );
-      // Si ya se alcanzÃ³ el lÃ­mite de clics, terminar el juego
+      // Si ya se alcanzó el límite de clics, terminar el juego
       setTimeout(() => {
         if (currentQuestionIndex < totalQuestions - 1) {
           console.log("[CLICK] Click limit: moving to next question");
@@ -788,7 +703,7 @@ export default function PointAndClickMechanic({
     const clickX = event.clientX - rect.left;
     const clickY = event.clientY - rect.top;
 
-    // Reproducir sonido segÃºn el tipo de objeto
+    // Reproducir sonido según el tipo de objeto
     if (object.type === "target") {
       playSoundEffect("bien-hecho", 0.7);
     } else {
@@ -799,7 +714,7 @@ export default function PointAndClickMechanic({
     const newTotalClicks = totalClicks + 1;
     setTotalClicks(newTotalClicks);
 
-    // Crear efecto de partÃ­culas
+    // Crear efecto de partículas
     const particleEffect: ParticleEffect = {
       id: Date.now().toString(),
       x: clickX,
@@ -814,7 +729,7 @@ export default function PointAndClickMechanic({
     const newClickedObjects = new Set([...clickedObjects, object.id]);
     setClickedObjects(newClickedObjects);
     setAllClickedObjects((prev) => new Set([...prev, object.id])); // SISTEMA TODO O NADA: No dar puntos parciales durante el juego
-    // Los puntos se calculan solo al final basado en Ã©xito completo    // Actualizar progreso
+    // Los puntos se calculan solo al final basado en éxito completo    // Actualizar progreso
     if (onProgress) {
       const targetObjects =
         config?.objects.filter((obj) => obj.type === "target") || [];
@@ -835,12 +750,12 @@ export default function PointAndClickMechanic({
         newClickedObjects.has(obj.id)
       );
 
-      // LÃ“GICA CORREGIDA: Terminar inmediatamente si se toca un objeto 'avoid'
+      // LÓGICA CORREGIDA: Terminar inmediatamente si se toca un objeto 'avoid'
       if (object.type === "avoid") {
         console.log(
           "[CLICK] AVOID object clicked! This should cause immediate loss."
         );
-        // Terminar inmediatamente si se tocÃ³ un objeto que se debe evitar
+        // Terminar inmediatamente si se tocó un objeto que se debe evitar
         setTimeout(() => {
           if (currentQuestionIndex < totalQuestions - 1) {
             console.log("[CLICK] Avoid clicked: moving to next question");
@@ -849,11 +764,11 @@ export default function PointAndClickMechanic({
             console.log("[CLICK] Avoid clicked: ending game with loss");
             endGame(newClickedObjects, newTotalClicks);
           }
-        }, 500); // Delay corto para mostrar la animaciÃ³n de error
-        return; // Salir de la funciÃ³n para no hacer mÃ¡s verificaciones
+        }, 500); // Delay corto para mostrar la animación de error
+        return; // Salir de la función para no hacer más verificaciones
       }
 
-      // Terminar si se eliminaron todos los objetivos O si se alcanzÃ³ el lÃ­mite de clics
+      // Terminar si se eliminaron todos los objetivos O si se alcanzó el límite de clics
       if (
         clickedTargets.length === targetObjects.length ||
         newTotalClicks >= config.success_threshold
@@ -867,7 +782,7 @@ export default function PointAndClickMechanic({
           } else {
             endGame(newClickedObjects, newTotalClicks);
           }
-        }, 1000); // Delay para mostrar la Ãºltima animaciÃ³n
+        }, 1000); // Delay para mostrar la última animación
       }
     }
   };
@@ -878,7 +793,7 @@ export default function PointAndClickMechanic({
         <DialogContent className="sm:max-w-md">
           <div className="text-center py-8">
             <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-purple-600 mx-auto mb-4"></div>
-            <p>Cargando mecÃ¡nica Point & Click...</p>
+            <p>Cargando mecánica Point & Click...</p>
           </div>
         </DialogContent>
       </Dialog>
@@ -918,7 +833,7 @@ export default function PointAndClickMechanic({
                 variant="secondary"
                 className="bg-yellow-100 text-yellow-700 border-yellow-300 flex items-center gap-1"
               >
-                <span className="text-xs">ðŸª™</span>
+                <span className="text-xs">🪙</span>
                 {challenge.reward_amount || 10}
               </Badge>
             </div>
@@ -942,14 +857,14 @@ export default function PointAndClickMechanic({
                 <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-3 mt-4">
                   <p className="text-sm text-yellow-800 font-timonela-title tracking-wider">
                     Consejo: Debes eliminar todos los objetivos dentro del
-                    lÃ­mite de tiempo y clics en cada pregunta. Cada pregunta
-                    correcta suma doblones y cada pregunta incorrecta los resta.
+                    límite de tiempo y clics para ganar. ¡Piensa antes de hacer
+                    clic!
                   </p>
                 </div>
               </div>
               <div className="text-center">
                 <Button onClick={startGame} variant={"primary"}>
-                  Â¡Comenzar Actividad! ðŸš€
+                  ¡Comenzar Actividad! 🚀
                 </Button>
               </div>
             </div>
@@ -974,14 +889,14 @@ export default function PointAndClickMechanic({
             variant="secondary"
             className="bg-yellow-500/20 text-yellow-200 border-yellow-300/30 flex items-center gap-1"
           >
-            <span className="text-xs">ðŸŽ¯</span>
+            <span className="text-xs">🎯</span>
             {clickedTargets.length}/{targetObjects.length}
           </Badge>
           <Badge
             variant="secondary"
             className="bg-blue-500/20 text-blue-200 border-blue-300/30 flex items-center gap-1"
           >
-            <span className="text-xs">ðŸ‘†</span>
+            <span className="text-xs">👆</span>
             {totalClicks}/{config?.success_threshold || 5} clics
           </Badge>
           <Badge
@@ -1000,7 +915,7 @@ export default function PointAndClickMechanic({
           {currentQuestion?.question || ""}
         </h3>
       </div>
-      {/* Ãrea de juego */}
+      {/* Área de juego */}
       <div
         ref={gameAreaRef}
         className="flex-1 relative bg-transparent aspect-square sm:aspect-video max-w-full max-h-[80vh] mx-auto rounded-lg overflow-hidden"
@@ -1043,7 +958,7 @@ export default function PointAndClickMechanic({
                 </div>
               )}
 
-              {/* Indicador visual del Ã¡rea clicable (solo en desarrollo) */}
+              {/* Indicador visual del área clicable (solo en desarrollo) */}
               {/*             {process.env.NODE_ENV === 'development' && (
               <div className={`absolute inset-0 border-2 ${
                 object.type === 'target' ? 'border-green-400' : 'border-red-400'
@@ -1052,7 +967,7 @@ export default function PointAndClickMechanic({
             </div>
           ))}
 
-        {/* Efectos de partÃ­culas */}
+        {/* Efectos de partículas */}
         {particles.map((particle) => (
           <div
             key={particle.id}
@@ -1066,7 +981,7 @@ export default function PointAndClickMechanic({
             }}
           >
             <div className="text-2xl">
-              {particle.type === "success" ? "ðŸ’¥âœ¨" : "âŒ"}
+              {particle.type === "success" ? "💥✨" : "❌"}
             </div>
           </div>
         ))}
@@ -1074,5 +989,3 @@ export default function PointAndClickMechanic({
     </div>
   );
 }
-
-

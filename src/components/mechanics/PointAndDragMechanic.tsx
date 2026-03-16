@@ -25,7 +25,6 @@ interface PointAndDragMechanicProps {
 
 interface DragItem {
   id: string;
-  questionId?: string;
   content?: string;
   imageUrl?: string;
   correctTargetId?: string;
@@ -159,7 +158,6 @@ export default function PointAndDragMechanic({
       // Configurar elementos arrastrables con alineación aleatoria persistente
       const items: DragItem[] = itemsConfig.map((item: any, idx: number) => ({
         id: item.id || `item-${Math.random().toString(36).substr(2, 9)}`,
-        questionId: currentQuestion.id,
         content: item.content || "",
         imageUrl: item.image_url,
         correctTargetId: item.correct_target_id,
@@ -333,12 +331,9 @@ export default function PointAndDragMechanic({
       onProgress(100);
     }
 
-    // Evaluación por pregunta para Drag & Drop:
-    // cada pregunta suma o resta según esté totalmente correcta.
+    // LÓGICA CORREGIDA: Todo o nada como Quiz y Point & Click
     let correctAnswers = 0;
     let totalAnswers = 0;
-    let correctQuestions = 0;
-    let incorrectQuestions = 0;
     const answersArray: any[] = [];
 
     Object.entries(answers).forEach(([questionId, questionAnswers]) => {
@@ -387,42 +382,18 @@ export default function PointAndDragMechanic({
       });
     });
 
-    // Evaluar cada pregunta de manera independiente:
-    // una pregunta es correcta solo si todas sus asignaciones son correctas.
-    questions.forEach((question) => {
-      const itemsForQuestion = allDragItems.filter(
-        (item) => item.questionId === question.id
-      );
-      if (itemsForQuestion.length === 0) return;
+    // CÁLCULO DE SCORE SIMPLIFICADO
+    // Score = elementos correctamente colocados / total elementos (escala 0-1)
 
-      const answersForQuestion = answers[question.id] || [];
-      const answersMap = new Map(
-        answersForQuestion.map((answer) => [answer.itemId, answer.targetId])
-      );
+    const correctPlacements = correctAnswers; // Elementos correctamente colocados
+    const totalElements = totalAnswers; // Total de elementos arrastrables
 
-      const isQuestionCorrect =
-        answersForQuestion.length === itemsForQuestion.length &&
-        itemsForQuestion.every(
-          (item) => answersMap.get(item.id) === item.correctTargetId
-        );
+    // Calcular score como proporción (0-1)
+    const score = totalElements > 0 ? correctPlacements / totalElements : 0;
 
-      if (isQuestionCorrect) {
-        correctQuestions++;
-      } else {
-        incorrectQuestions++;
-      }
-    });
-
-    // Score normalizado por pregunta (rango [-1, 1]).
-    const score =
-      totalQuestions > 0
-        ? (correctQuestions - incorrectQuestions) / totalQuestions
-        : 0;
-
-    // Recompensa/pérdida por pregunta:
-    // +reward_amount por pregunta correcta y -reward_amount por incorrecta.
-    const questionValue = challenge.reward_amount || 10;
-    const rewardEarned = (correctQuestions - incorrectQuestions) * questionValue;
+    // RECOMPENSA TODO O NADA: Solo si TODAS las asignaciones son correctas
+    const allCorrect = totalAnswers > 0 && correctAnswers === totalAnswers;
+    const rewardEarned = allCorrect ? challenge.reward_amount || 0 : 0;
 
     // Construir resultados
     const results: MechanicResults = {
@@ -436,14 +407,17 @@ export default function PointAndDragMechanic({
     };
 
     console.log("=== POINT & DRAG SCORE DEBUG ===");
-    console.log("Total elements:", totalAnswers);
-    console.log("Correct placements:", correctAnswers);
-    console.log("Question results:", {
-      correctQuestions,
-      incorrectQuestions,
-      totalQuestions,
-    });
-    console.log("Score calculation (-1..1):", score.toFixed(3));
+    console.log("Total elements:", totalElements);
+    console.log("Correct placements:", correctPlacements);
+    console.log(
+      "Score calculation (0-1):",
+      correctPlacements,
+      "/",
+      totalElements,
+      "=",
+      score.toFixed(3)
+    );
+    console.log("All correct for reward:", allCorrect);
     console.log("Reward earned:", rewardEarned);
     console.log("Time spent:", timeSpent, "seconds");
     console.log("=====================================");
@@ -521,8 +495,8 @@ export default function PointAndDragMechanic({
                 <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-3 mt-4">
                   <p className="text-sm text-yellow-800 font-timonela-title tracking-wider">
                     Consejo: Arrastra cada elemento desde el lado izquierdo
-                    hacia la zona correcta en el lado derecho. Cada pregunta
-                    correcta suma doblones y cada pregunta incorrecta los resta.
+                    hacia la zona correcta en el lado derecho. ¡Solo obtienes
+                    doblones si todas las asignaciones son correctas!
                   </p>
                 </div>
               </div>
