@@ -23,4 +23,7 @@ dist-ssr
 *.sln
 *.sw?
 
-.env 
+.env
+
+# Auditorías (documentos internos, no commitear)
+AUDITORIA_*.md
