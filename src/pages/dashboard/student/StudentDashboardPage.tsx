@@ -596,24 +596,17 @@ export default function StudentDashboardPage() {
                 return (
                   <div
                     key={worldName}
-                    className={`absolute transition-all duration-300 ease-in-out cursor-pointer ${
-                      isWorldSelected(worldName)
-                        ? "scale-110 animate-pulse z-30"
-                        : "scale-100 z-20"
-                    } hover:scale-105 hover:z-30 hover:drop-shadow-lg`}
+                    className="absolute z-20"
                     style={position}
-                    onClick={() => {
-                      // Reproducir sonido de clic
-                      playSoundEffect("click-2", 0.5);
-
-                      const worldAdventures = getAdventuresForWorld(worldName);
-                      if (worldAdventures.length > 0) {
-                        setSelectedAdventure(worldAdventures[0].id);
-                      }
-                    }}
-                    title={`${worldName} - ${
-                      getAdventuresForWorld(worldName).length
-                    } aventura(s)${index === 0 ? " (Principal)" : ""}`}
+                    // INTERACTIVIDAD DESHABILITADA - Planetas como elementos decorativos
+                    // onClick={() => {
+                    //   playSoundEffect("click-2", 0.5);
+                    //   const worldAdventures = getAdventuresForWorld(worldName);
+                    //   if (worldAdventures.length > 0) {
+                    //     setSelectedAdventure(worldAdventures[0].id);
+                    //   }
+                    // }}
+                    // title={`${worldName} - ${getAdventuresForWorld(worldName).length} aventura(s)${index === 0 ? " (Principal)" : ""}`}
                   >
                     {renderWorldImage(worldName, sizeClasses)}
                   </div>

@@ -50,7 +50,7 @@ export default function PauseMechanic({
         score: 1, // 1.0 (100%) por completar la pausa narrativa
         totalQuestions: 0, // Las pausas no tienen preguntas
         timeSpent: 3, // Tiempo de pausa reflexiva
-        rewardEarned: challenge.reward_amount || 10
+        rewardEarned: 0 // Las pausas narrativas no otorgan doblones
       }
 
       setIsCompleting(false)
@@ -80,7 +80,7 @@ export default function PauseMechanic({
             </div>
             <Badge variant="secondary" className="bg-yellow-100 text-yellow-700 border-yellow-300 flex items-center gap-1">
               <span className="text-xs">🪙</span>
-              {challenge.reward_amount || 10}
+              0
             </Badge>
           </div>
         </div>
