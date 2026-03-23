@@ -107,6 +107,11 @@ export default function AdventurePlayerPage() {
   // const [showRecommendationsModal, setShowRecommendationsModal] = useState(false)
   // const [currentAttemptId, setCurrentAttemptId] = useState<string | null>(null)
 
+  // === ESTADOS PARA CONTROL DE MODAL DE RESPUESTAS AUTOMÁTICO ===
+  const [hasClosedMultimedia, setHasClosedMultimedia] = useState(false); // Detecta si se cerró el multimedia (si existe)
+  const [hasStartedChallenge, setHasStartedChallenge] = useState(false); // Detecta si el usuario comenzó el reto
+  const [hasShownAnswersModal, setHasShownAnswersModal] = useState(false); // Evita mostrar múltiples veces (previene bucles)
+
   // === ESTADOS DE RECOMPENSAS ===
   const [currentChallengeReward, setCurrentChallengeReward] = useState(0); // Doblones ganados en el reto actual
   const [studentDoubloons, setStudentDoubloons] = useState(0); // Total de doblones del estudiante
@@ -265,26 +270,77 @@ export default function AdventurePlayerPage() {
     setShowChallengeAnswers(true);
   };
 
-  // Abrir modal de respuestas cuando se cierra el modal multimedia
+  // Detectar cuando el usuario comienza el reto (onProgress > 0)
+  const handleMechanicProgress = (progress: number) => {
+    if (!hasStartedChallenge && progress > 0) {
+      console.log("🎯 Usuario ha comenzado el reto - progress:", progress);
+      setHasStartedChallenge(true);
+    }
+  };
+
+  // Resetear estados cuando cambia el reto
   useEffect(() => {
-    // Solo si estamos en un reto y el modal multimedia acaba de cerrarse
+    console.log("🔄 Reseteando estados para nuevo reto");
+    setHasClosedMultimedia(false);
+    setHasStartedChallenge(false);
+    setHasShownAnswersModal(false);
+  }, [currentChallengeIndex]);
+
+  // Detectar cierre de multimedia (si existe)
+  useEffect(() => {
+    const hasMultimedia = currentMultimediaResources.length > 0;
+    
+    // Si NO hay multimedia, marcar como "cerrado" automáticamente
+    if (!hasMultimedia && !hasClosedMultimedia) {
+      console.log("ℹ️ No hay multimedia - marcando como cerrado automáticamente");
+      setHasClosedMultimedia(true);
+    }
+    
+    // Si HAY multimedia y se cerró, marcarlo
+    if (hasMultimedia && !showMultimediaModal && !hasClosedMultimedia) {
+      console.log("✅ Multimedia cerrado por el usuario");
+      setHasClosedMultimedia(true);
+    }
+  }, [showMultimediaModal, currentMultimediaResources.length, hasClosedMultimedia]);
+
+  // Abrir modal de respuestas cuando se cumplan TODAS las condiciones
+  useEffect(() => {
+    // Condiciones:
+    // 1. Multimedia cerrado (o no existe)
+    // 2. Usuario ha comenzado el reto (onProgress > 0)
+    // 3. No se ha mostrado antes (previene bucles)
+    // 4. Modal no está abierto
+    // 5. Estamos en un reto
+    
     if (
-      flowState === "challenge" &&
-      !showMultimediaModal &&
+      hasClosedMultimedia &&
+      hasStartedChallenge &&
+      !hasShownAnswersModal &&
       !showChallengeAnswers &&
+      flowState === "challenge" &&
       !showScene
     ) {
-      // Verificar si había recursos multimedia (para saber si el modal se cerró)
-      if (currentMultimediaResources.length > 0) {
-        // Pequeño delay para suavizar la transición
-        const timeoutId = window.setTimeout(() => {
-          handleShowChallengeAnswers();
-        }, 300);
-        
-        return () => window.clearTimeout(timeoutId);
-      }
+      console.log("✅ Todas las condiciones cumplidas - abriendo modal de respuestas", {
+        hasClosedMultimedia,
+        hasStartedChallenge,
+        hasShownAnswersModal
+      });
+      
+      const timeoutId = setTimeout(() => {
+        handleShowChallengeAnswers();
+        setHasShownAnswersModal(true); // Previene bucles
+      }, 1500); // 1.5 segundos después de cumplir condiciones
+      
+      return () => clearTimeout(timeoutId);
     }
-  }, [showMultimediaModal, flowState, showScene, showChallengeAnswers, currentMultimediaResources.length]);
+  }, [
+    hasClosedMultimedia,
+    hasStartedChallenge,
+    hasShownAnswersModal,
+    showChallengeAnswers,
+    flowState,
+    showScene
+  ]);
 
   // ========================================
   // HOOKS PARA MANEJO DE IMÁGENES
@@ -2016,10 +2072,7 @@ export default function AdventurePlayerPage() {
                     questions={currentQuestions} // Preguntas asociadas al reto
                     multimediaResources={currentMultimediaResources} // Recursos adicionales
                     onComplete={handleMechanicComplete} // Función que se llama al completar
-                    onProgress={() => {
-                      // TODO: Función para actualizar progreso interno del reto
-                      // Actualmente no implementada
-                    }}
+                    onProgress={handleMechanicProgress} // Detectar cuando el usuario empieza a interactuar
                   />
                 )}
 
