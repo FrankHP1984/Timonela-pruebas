@@ -265,6 +265,27 @@ export default function AdventurePlayerPage() {
     setShowChallengeAnswers(true);
   };
 
+  // Abrir modal de respuestas cuando se cierra el modal multimedia
+  useEffect(() => {
+    // Solo si estamos en un reto y el modal multimedia acaba de cerrarse
+    if (
+      flowState === "challenge" &&
+      !showMultimediaModal &&
+      !showChallengeAnswers &&
+      !showScene
+    ) {
+      // Verificar si había recursos multimedia (para saber si el modal se cerró)
+      if (currentMultimediaResources.length > 0) {
+        // Pequeño delay para suavizar la transición
+        const timeoutId = window.setTimeout(() => {
+          handleShowChallengeAnswers();
+        }, 300);
+        
+        return () => window.clearTimeout(timeoutId);
+      }
+    }
+  }, [showMultimediaModal, flowState, showScene, showChallengeAnswers, currentMultimediaResources.length]);
+
   // ========================================
   // HOOKS PARA MANEJO DE IMÁGENES
   // ========================================
@@ -419,7 +440,7 @@ export default function AdventurePlayerPage() {
       ) {
         handleShowMultimediaModal();
       }
-    }, 250);
+    }, 750); // Delay para que salgan las instrucciones primero
 
     return () => {
       window.clearTimeout(timeoutId);

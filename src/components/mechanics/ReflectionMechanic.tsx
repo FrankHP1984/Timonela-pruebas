@@ -109,10 +109,8 @@ export default function ReflectionMechanic({
       },
     }));
 
-    const totalReward = challenge.reward_amount || 20;
-
     // En reflexiones, no hay respuestas correctas/incorrectas
-    // pero podemos asignar puntos por completarlas
+    // Las reflexiones no otorgan doblones, solo puntos de progreso
     const results: MechanicResults = {
       challengeId: challenge.id,
       mechanicType: "reflection",
@@ -120,7 +118,7 @@ export default function ReflectionMechanic({
       score: 1, // Siempre 1.0 (100%) si completa todas las reflexiones
       totalQuestions,
       timeSpent: 0, // No estamos midiendo tiempo por ahora
-      rewardEarned: totalReward,
+      rewardEarned: 0, // Las reflexiones no otorgan doblones
     };
 
     // Evitar que el estado quede colgado
@@ -160,7 +158,7 @@ export default function ReflectionMechanic({
               className="bg-yellow-100 text-yellow-700 border-yellow-300 flex items-center gap-1"
             >
               <span className="text-xs">🪙</span>
-              {challenge.reward_amount || 10}
+              0
             </Badge>
           </div>
         </div>
