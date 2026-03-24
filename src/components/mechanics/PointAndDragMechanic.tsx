@@ -21,6 +21,7 @@ interface PointAndDragMechanicProps {
   onComplete: (results: MechanicResults) => void;
   onProgress?: (progress: number) => void;
   onMultimediaModalOpen?: () => void;
+  onGameStarted?: () => void;
 }
 
 interface DragItem {
@@ -46,6 +47,7 @@ export default function PointAndDragMechanic({
   questions,
   onComplete,
   onProgress,
+  onGameStarted,
 }: PointAndDragMechanicProps) {
   const [gameStarted, setGameStarted] = useState(false);
   const [startTime, setStartTime] = useState<number>(0);
@@ -314,6 +316,7 @@ export default function PointAndDragMechanic({
     setGameStarted(true);
     setStartTime(Date.now());
     if (onProgress) onProgress(10);
+    if (onGameStarted) onGameStarted();
   };
 
   const handleSubmit = async () => {

@@ -37,6 +37,7 @@ interface PointAndClickMechanicProps {
   onComplete: (results: MechanicResults) => void;
   onProgress?: (progress: number) => void;
   onMultimediaModalOpen?: () => void;
+  onGameStarted?: () => void;
 }
 
 interface ParticleEffect {
@@ -52,6 +53,7 @@ export default function PointAndClickMechanic({
   questions,
   onComplete,
   onProgress,
+  onGameStarted,
 }: PointAndClickMechanicProps) {
   const [gameStarted, setGameStarted] = useState(false);
   const [gameEnded, setGameEnded] = useState(false);
@@ -324,6 +326,7 @@ export default function PointAndClickMechanic({
     onCompleteCalledRef.current = false; // Reset para permitir nuevo modal al final
     setGameStarted(true);
     setStartTime(Date.now());
+    if (onGameStarted) onGameStarted();
     // Reiniciar tiempo aquí
     if (config?.time_limit) {
       setTimeLeft(config.time_limit);

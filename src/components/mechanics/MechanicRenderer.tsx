@@ -22,6 +22,7 @@ interface MechanicRendererProps {
   onComplete: (results: MechanicResults) => void
   onProgress?: (progress: number) => void
   onOpenMultimediaModal?: () => void
+  onGameStarted?: () => void
 }
 
 export interface MechanicResults {
@@ -40,7 +41,8 @@ export default function MechanicRenderer({
   multimediaResources = [],
   onComplete,
   onProgress,
-  onOpenMultimediaModal
+  onOpenMultimediaModal,
+  onGameStarted
 }: MechanicRendererProps) {
   // Helper para crear fallbacks con información del reto
   const createFallbackWithChallengeInfo = (mechanicName: string) => (
@@ -85,6 +87,7 @@ export default function MechanicRenderer({
             questions={questions.filter(q => q.question_type === 'drag_drop')}
             onComplete={onComplete}
             onProgress={onProgress}
+            onGameStarted={onGameStarted}
           />
         </Suspense>
       )
@@ -99,6 +102,7 @@ export default function MechanicRenderer({
             questions={questions.filter(q => q.question_type === 'point_click')}
             onComplete={onComplete}
             onProgress={onProgress}
+            onGameStarted={onGameStarted}
           />
         </Suspense>
       )
