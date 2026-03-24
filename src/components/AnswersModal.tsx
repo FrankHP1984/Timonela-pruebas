@@ -1,10 +1,21 @@
 import React, { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
-import { HelpCircle, X } from "lucide-react";
+import { X } from "lucide-react";
 import { toast } from "sonner";
 
 import { gameContentService } from "@/services/game-content.service";
 import { Separator } from "@radix-ui/react-select";
+
+const CREW_PSEUDONYMS = [
+  "Capitán",
+  "Contramaestre",
+  "Timonel",
+  "Vigía",
+  "Cartógrafo",
+  "Maquinista",
+  "Guardiamarina",
+  "Grumete"
+];
 
 interface AnswersModalProps {
   isOpen: boolean;
@@ -75,15 +86,16 @@ const AnswersModal: React.FC<AnswersModalProps> = ({
           )}
           <ul className=" overflow-y-auto">
             {answers.map((value, index) => {
+              const pseudonym = CREW_PSEUDONYMS[index % CREW_PSEUDONYMS.length];
               return (
                 <li
                   className="odd:bg-white even:bg-gray-50 dark:odd:bg-gray-900/50 dark:even:bg-gray-950"
                   key={value.answer}
                 >
-                  <p class="text-sm font-medium text-gray-900 dark:text-white">
-                    Respuesta {index + 1}
+                  <p className="text-sm font-medium text-gray-900 dark:text-white">
+                    {pseudonym} (Respuesta {index + 1})
                   </p>
-                  <p class=" text-sm text-gray-500 dark:text-gray-400">
+                  <p className=" text-sm text-gray-500 dark:text-gray-400">
                     {value.answer}
                   </p>
                 </li>

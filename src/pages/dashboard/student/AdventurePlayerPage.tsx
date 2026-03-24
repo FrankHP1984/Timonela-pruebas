@@ -107,11 +107,6 @@ export default function AdventurePlayerPage() {
   // const [showRecommendationsModal, setShowRecommendationsModal] = useState(false)
   // const [currentAttemptId, setCurrentAttemptId] = useState<string | null>(null)
 
-  // === ESTADOS PARA CONTROL DE MODAL DE RESPUESTAS AUTOMÁTICO ===
-  const [hasClosedMultimedia, setHasClosedMultimedia] = useState(false); // Detecta si se cerró el multimedia (si existe)
-  const [hasStartedChallenge, setHasStartedChallenge] = useState(false); // Detecta si el usuario comenzó el reto
-  const [hasShownAnswersModal, setHasShownAnswersModal] = useState(false); // Evita mostrar múltiples veces (previene bucles)
-
   // === ESTADOS DE RECOMPENSAS ===
   const [currentChallengeReward, setCurrentChallengeReward] = useState(0); // Doblones ganados en el reto actual
   const [studentDoubloons, setStudentDoubloons] = useState(0); // Total de doblones del estudiante
@@ -270,77 +265,27 @@ export default function AdventurePlayerPage() {
     setShowChallengeAnswers(true);
   };
 
-  // Detectar cuando el usuario comienza el reto (onProgress > 0)
-  const handleMechanicProgress = (progress: number) => {
-    if (!hasStartedChallenge && progress > 0) {
-      console.log("🎯 Usuario ha comenzado el reto - progress:", progress);
-      setHasStartedChallenge(true);
+  // === CONTROL DE APERTURA AUTOMÁTICA DEL MODAL DE RESPUESTAS ===
+  // Usa useRef para evitar re-renders y condiciones de carrera
+  const hasAutoOpenedAnswersRef = useRef(false);
+  const autoOpenTimerRef = useRef<number | null>(null);
+
+  const resetAutoOpen = () => {
+    hasAutoOpenedAnswersRef.current = false;
+    if (autoOpenTimerRef.current) {
+      clearTimeout(autoOpenTimerRef.current);
+      autoOpenTimerRef.current = null;
     }
   };
 
-  // Resetear estados cuando cambia el reto
-  useEffect(() => {
-    console.log("🔄 Reseteando estados para nuevo reto");
-    setHasClosedMultimedia(false);
-    setHasStartedChallenge(false);
-    setHasShownAnswersModal(false);
-  }, [currentChallengeIndex]);
-
-  // Detectar cierre de multimedia (si existe)
-  useEffect(() => {
-    const hasMultimedia = currentMultimediaResources.length > 0;
-    
-    // Si NO hay multimedia, marcar como "cerrado" automáticamente
-    if (!hasMultimedia && !hasClosedMultimedia) {
-      console.log("ℹ️ No hay multimedia - marcando como cerrado automáticamente");
-      setHasClosedMultimedia(true);
-    }
-    
-    // Si HAY multimedia y se cerró, marcarlo
-    if (hasMultimedia && !showMultimediaModal && !hasClosedMultimedia) {
-      console.log("✅ Multimedia cerrado por el usuario");
-      setHasClosedMultimedia(true);
-    }
-  }, [showMultimediaModal, currentMultimediaResources.length, hasClosedMultimedia]);
-
-  // Abrir modal de respuestas cuando se cumplan TODAS las condiciones
-  useEffect(() => {
-    // Condiciones:
-    // 1. Multimedia cerrado (o no existe)
-    // 2. Usuario ha comenzado el reto (onProgress > 0)
-    // 3. No se ha mostrado antes (previene bucles)
-    // 4. Modal no está abierto
-    // 5. Estamos en un reto
-    
-    if (
-      hasClosedMultimedia &&
-      hasStartedChallenge &&
-      !hasShownAnswersModal &&
-      !showChallengeAnswers &&
-      flowState === "challenge" &&
-      !showScene
-    ) {
-      console.log("✅ Todas las condiciones cumplidas - abriendo modal de respuestas", {
-        hasClosedMultimedia,
-        hasStartedChallenge,
-        hasShownAnswersModal
-      });
-      
-      const timeoutId = setTimeout(() => {
-        handleShowChallengeAnswers();
-        setHasShownAnswersModal(true); // Previene bucles
-      }, 1500); // 1.5 segundos después de cumplir condiciones
-      
-      return () => clearTimeout(timeoutId);
-    }
-  }, [
-    hasClosedMultimedia,
-    hasStartedChallenge,
-    hasShownAnswersModal,
-    showChallengeAnswers,
-    flowState,
-    showScene
-  ]);
+  const tryAutoOpenAnswers = () => {
+    if (hasAutoOpenedAnswersRef.current || showChallengeAnswers) return;
+    hasAutoOpenedAnswersRef.current = true;
+    autoOpenTimerRef.current = window.setTimeout(() => {
+      handleShowChallengeAnswers();
+      autoOpenTimerRef.current = null;
+    }, 1500);
+  };
 
   // ========================================
   // HOOKS PARA MANEJO DE IMÁGENES
@@ -484,6 +429,11 @@ export default function AdventurePlayerPage() {
     }
 
     if (showMultimediaModal || currentMultimediaResources.length === 0) {
+      // Sin multimedia: disparar auto-apertura del modal de respuestas
+      // (excepto reto 6, que espera a que se cierre ResumenIAanswers)
+      if (currentMultimediaResources.length === 0 && currentChallengeIndex !== 5) {
+        tryAutoOpenAnswers();
+      }
       return;
     }
 
@@ -496,7 +446,7 @@ export default function AdventurePlayerPage() {
       ) {
         handleShowMultimediaModal();
       }
-    }, 750); // Delay para que salgan las instrucciones primero
+    }, 2500); // Delay para que salgan las instrucciones primero
 
     return () => {
       window.clearTimeout(timeoutId);
@@ -1003,6 +953,7 @@ export default function AdventurePlayerPage() {
   const loadCurrentChallengeContentForIndex = async (
     challengeIndex: number
   ) => {
+    resetAutoOpen(); // Reset auto-apertura del modal de respuestas para nuevo reto
     const targetChallenge = challenges[challengeIndex];
     setCurrentChallengeIndex(challengeIndex);
     console.log(
@@ -2059,6 +2010,13 @@ export default function AdventurePlayerPage() {
               <ResumenIAanswers
                 studentId={user?.id || ""}
                 adventureId={adventureId || ""}
+                onClose={() => {
+                  // Reto 6 sin multimedia: disparar auto-apertura aquí
+                  if (currentMultimediaResources.length === 0) {
+                    tryAutoOpenAnswers();
+                  }
+                  // Si tiene multimedia, se disparará desde MultimediaResourcesModal onClose
+                }}
               />
             )}
             {/* === CONTENEDOR PRINCIPAL DEL RETO === */}
@@ -2072,7 +2030,10 @@ export default function AdventurePlayerPage() {
                     questions={currentQuestions} // Preguntas asociadas al reto
                     multimediaResources={currentMultimediaResources} // Recursos adicionales
                     onComplete={handleMechanicComplete} // Función que se llama al completar
-                    onProgress={handleMechanicProgress} // Detectar cuando el usuario empieza a interactuar
+                    onProgress={() => {
+                      // TODO: Función para actualizar progreso interno del reto
+                      // Actualmente no implementada
+                    }}
                   />
                 )}
 
@@ -2401,7 +2362,10 @@ export default function AdventurePlayerPage() {
       <MultimediaResourcesModal
         resources={currentMultimediaResources} // Array de recursos del reto actual
         isOpen={showMultimediaModal} // Estado de visibilidad del modal
-        onClose={() => setShowMultimediaModal(false)} // Función para cerrar modal
+        onClose={() => {
+          setShowMultimediaModal(false);
+          tryAutoOpenAnswers(); // Auto-abrir modal de respuestas al cerrar multimedia
+        }}
       />
 
       {/* ========================================

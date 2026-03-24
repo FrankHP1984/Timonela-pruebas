@@ -12,9 +12,10 @@ import { Separator } from "./ui/separator";
 interface Props {
   adventureId: string;
   studentId: string;
+  onClose?: () => void;
 }
 
-export const ResumenIAanswers = ({ adventureId, studentId }: Props) => {
+export const ResumenIAanswers = ({ adventureId, studentId, onClose }: Props) => {
   const [open, setOpen] = useState(true);
   const [loading, setLoading] = useState(true);
   const [answers, setAnswers] = useState<unknown>();
@@ -32,8 +33,15 @@ export const ResumenIAanswers = ({ adventureId, studentId }: Props) => {
     getAnswers();
   }, [adventureId, studentId]);
 
+  const handleOpenChange = (newOpen: boolean) => {
+    setOpen(newOpen);
+    if (!newOpen && onClose) {
+      onClose();
+    }
+  };
+
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent className="sm:max-w-[425px]">
         <DialogHeader>
           <DialogTitle>Resumen de respuestas</DialogTitle>
