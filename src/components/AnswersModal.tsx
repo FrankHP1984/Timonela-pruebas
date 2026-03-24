@@ -34,9 +34,16 @@ const AnswersModal: React.FC<AnswersModalProps> = ({
   const [answers, setAnswers] = useState<
     { answer: string; challengeName: string }[]
   >([]);
+  const [shuffledPseudonyms, setShuffledPseudonyms] = useState<string[]>([]);
+
   useEffect(() => {
     if (isOpen) {
       loadAnswers();
+      // Aleatorizar pseudónimos solo cuando se abre el modal por primera vez
+      if (shuffledPseudonyms.length === 0) {
+        const shuffled = [...CREW_PSEUDONYMS].sort(() => Math.random() - 0.5);
+        setShuffledPseudonyms(shuffled);
+      }
     }
   }, [isOpen, challengeId, userId]);
 
@@ -86,7 +93,9 @@ const AnswersModal: React.FC<AnswersModalProps> = ({
           )}
           <ul className=" overflow-y-auto">
             {answers.map((value, index) => {
-              const pseudonym = CREW_PSEUDONYMS[index % CREW_PSEUDONYMS.length];
+              const pseudonym = shuffledPseudonyms.length > 0 
+                ? shuffledPseudonyms[index % shuffledPseudonyms.length]
+                : CREW_PSEUDONYMS[index % CREW_PSEUDONYMS.length];
               return (
                 <li
                   className="odd:bg-white even:bg-gray-50 dark:odd:bg-gray-900/50 dark:even:bg-gray-950"
