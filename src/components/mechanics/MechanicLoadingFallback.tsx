@@ -39,27 +39,25 @@ const useImageLoading = (imageUrl: string | null, timeout: number = 2000) => {
 
     // Crear timeout para no esperar indefinidamente
     const timeoutId = setTimeout(() => {
-      if (imageStatus === 'loading') {
-        setImageStatus('timeout')
-        console.warn(`Loading image timeout after ${timeout}ms:`, imageUrl)
-      }
+      setImageStatus(prev => prev === 'loading' ? 'timeout' : prev)
+      console.warn(`Loading image timeout after ${timeout}ms:`, imageUrl)
     }, timeout)
 
     // Precargar imagen
     const img = new Image()
-    
+
     img.onload = () => {
       clearTimeout(timeoutId)
       setImageStatus('loaded')
       setShouldShowImage(true)
     }
-    
+
     img.onerror = () => {
       clearTimeout(timeoutId)
       setImageStatus('error')
       console.error('Failed to load loading image:', imageUrl)
     }
-    
+
     img.src = imageUrl
 
     return () => {
@@ -67,7 +65,7 @@ const useImageLoading = (imageUrl: string | null, timeout: number = 2000) => {
       img.onload = null
       img.onerror = null
     }
-  }, [imageUrl, timeout, imageStatus])
+  }, [imageUrl, timeout])
 
   return { imageStatus, shouldShowImage }
 }
