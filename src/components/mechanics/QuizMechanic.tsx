@@ -5,7 +5,7 @@ import {
   AnswerOption,
   MultimediaResource,
 } from "../../types/game-content";
-import { MechanicResults } from "./MechanicRenderer";
+import { MechanicResults } from "./MechanicResults";
 import { Button } from "../ui/button";
 import { Card } from "../ui/card";
 import { Badge } from "../ui/badge";
@@ -16,7 +16,6 @@ import { GameContentService } from "../../services/game-content.service";
 import { toast } from "sonner";
 import MotivationalMessage from "../ui/MotivationalMessage";
 import FailedAnswerFeedbackModal from "../ui/FailedAnswerFeedbackModal";
-import { FailedAnswerFeedbackService } from "../../services/failed-answer-feedback.service";
 
 interface QuizMechanicProps {
   challenge: Challenge;
@@ -329,7 +328,8 @@ export default function QuizMechanic({
           };
         });
 
-      // Llamar al servicio de IA
+      // Llamar al servicio de IA (import dinámico para evitar dependencias circulares)
+      const { FailedAnswerFeedbackService } = await import("../../services/failed-answer-feedback.service");
       const feedback = await FailedAnswerFeedbackService.generateFeedback(
         challenge.id,
         'quiz',

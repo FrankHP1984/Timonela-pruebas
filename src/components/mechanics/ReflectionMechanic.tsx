@@ -4,7 +4,7 @@ import {
   ChallengeQuestion,
   MultimediaResource,
 } from "../../types/game-content";
-import { MechanicResults } from "./MechanicRenderer";
+import { MechanicResults } from "./MechanicResults";
 import { Button } from "../ui/button";
 import { Card } from "../ui/card";
 import { Textarea } from "../ui/textarea";

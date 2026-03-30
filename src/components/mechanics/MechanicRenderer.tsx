@@ -8,6 +8,9 @@ import {
   MechanicLoadingFallback 
 } from './MechanicLoadingFallback'
 
+import type { MechanicResults } from './MechanicResults'
+export type { MechanicResults } from './MechanicResults'
+
 const QuizMechanic = lazy(() => import('./QuizMechanic'))
 const ReflectionMechanic = lazy(() => import('./ReflectionMechanic'))
 const PointAndDragMechanic = lazy(() => import('./PointAndDragMechanic'))
@@ -23,16 +26,6 @@ interface MechanicRendererProps {
   onProgress?: (progress: number) => void
   onOpenMultimediaModal?: () => void
   onGameStarted?: () => void
-}
-
-export interface MechanicResults {
-  challengeId: string
-  mechanicType: string
-  answers: any[]
-  score: number
-  totalQuestions: number
-  timeSpent: number
-  rewardEarned: number
 }
 
 export default function MechanicRenderer({

@@ -4,14 +4,13 @@ import {
   ChallengeQuestion,
   MultimediaResource,
 } from "../../types/game-content";
-import { MechanicResults } from "./MechanicRenderer";
+import { MechanicResults } from "./MechanicResults";
 import { Dialog, DialogContent } from "../ui/dialog";
 import { Button } from "../ui/button";
 import { Badge } from "../ui/badge";
 import { Timer, Target } from "lucide-react";
 import { useSoundEffect } from "../../hooks/useSound";
 import FailedAnswerFeedbackModal from "../ui/FailedAnswerFeedbackModal";
-import { FailedAnswerFeedbackService } from "../../services/failed-answer-feedback.service";
 
 interface ClickableObject {
   id: string;
@@ -358,7 +357,8 @@ export default function PointAndClickMechanic({
         }
       ];
 
-      // Llamar al servicio de IA
+      // Llamar al servicio de IA (import dinámico para evitar dependencias circulares)
+      const { FailedAnswerFeedbackService } = await import("../../services/failed-answer-feedback.service");
       const feedback = await FailedAnswerFeedbackService.generateFeedback(
         challenge.id,
         'point_and_click',
