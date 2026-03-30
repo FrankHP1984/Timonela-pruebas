@@ -15,6 +15,8 @@ import { Label } from "../ui/label";
 import { GameContentService } from "../../services/game-content.service";
 import { toast } from "sonner";
 import MotivationalMessage from "../ui/MotivationalMessage";
+import FailedAnswerFeedbackModal from "../ui/FailedAnswerFeedbackModal";
+import { FailedAnswerFeedbackService } from "../../services/failed-answer-feedback.service";
 
 interface QuizMechanicProps {
   challenge: Challenge;
@@ -51,6 +53,12 @@ export default function QuizMechanic({
   const [isCorrect, setIsCorrect] = useState<boolean | null>(null);
   const [motivationText, setMotivationText] = useState("");
   const [isQuizCompleted, setIsQuizCompleted] = useState(false);
+  
+  // Estados para el modal de feedback de respuestas fallidas
+  const [showFailedFeedbackModal, setShowFailedFeedbackModal] = useState(false);
+  const [failedFeedback, setFailedFeedback] = useState<string>("");
+  const [isFeedbackLoading, setIsFeedbackLoading] = useState(false);
+  const [pendingResults, setPendingResults] = useState<MechanicResults | null>(null);
 
   const gameContentService = new GameContentService();
 
@@ -275,8 +283,82 @@ export default function QuizMechanic({
     };
 
     console.log("Quiz completion results:", results);
+    
+    // Si hay respuestas fallidas, mostrar modal de feedback ANTES de onComplete
+    if (!allCorrect) {
+      const failedCount = questionsWithOptions.length - correctAnswers;
+      console.log(`Quiz failed: ${failedCount} incorrect answers. Showing feedback modal...`);
+      
+      // Guardar resultados para enviar después de cerrar el modal
+      setPendingResults(results);
+      
+      // Mostrar modal inmediatamente
+      setShowFailedFeedbackModal(true);
+      setIsFeedbackLoading(true);
+      
+      // Generar feedback con IA
+      generateFailedFeedback(results).then((feedback) => {
+        setFailedFeedback(feedback);
+        setIsFeedbackLoading(false);
+      });
+      
+      // NO llamar a onComplete aquí - se llamará cuando el usuario cierre el modal
+      return;
+    }
+    
+    // Si todo correcto, continuar flujo normal
     console.log("Calling onComplete...");
     onComplete(results);
+  };
+  
+  // Función para generar feedback de respuestas fallidas usando IA
+  const generateFailedFeedback = async (results: MechanicResults): Promise<string> => {
+    try {
+      // Extraer preguntas fallidas con contexto
+      const failedQuestions = results.answers
+        .filter(answer => !answer.isCorrect)
+        .map(answer => {
+          const question = questionsWithOptions.find(q => q.id === answer.questionId);
+          const correctOptions = question?.answer_options?.filter(opt => opt.is_correct) || [];
+          const correctAnswer = correctOptions.map(opt => opt.option_text).join(', ');
+          
+          return {
+            question_text: question?.question || 'Pregunta',
+            user_answer: answer.answerText || 'Sin respuesta',
+            correct_answer: correctAnswer || 'Respuesta correcta'
+          };
+        });
+
+      // Llamar al servicio de IA
+      const feedback = await FailedAnswerFeedbackService.generateFeedback(
+        challenge.id,
+        'quiz',
+        failedQuestions,
+        questionsWithOptions.length
+      );
+
+      return feedback;
+    } catch (error) {
+      console.error('Error generating feedback:', error);
+      // Fallback si todo falla
+      const fallbackMessages = [
+        "Revisa las preguntas marcadas. Presta atención a los detalles clave.",
+        "Algunas respuestas no son correctas. Lee con cuidado cada opción antes de responder.",
+      ];
+      return fallbackMessages[Math.floor(Math.random() * fallbackMessages.length)];
+    }
+  };
+  
+  // Handler para cerrar el modal de feedback y continuar con el flujo
+  const handleCloseFeedbackModal = () => {
+    setShowFailedFeedbackModal(false);
+    
+    // Ahora sí llamar a onComplete con los resultados guardados
+    if (pendingResults) {
+      console.log("Feedback modal closed. Calling onComplete...");
+      onComplete(pendingResults);
+      setPendingResults(null);
+    }
   };
   if (isLoading) {
     return <div className="text-white text-xl">Cargando preguntas...</div>;
@@ -544,6 +626,16 @@ export default function QuizMechanic({
           </div>
         </Card>
       </div>
+      
+      {/* Modal de feedback para respuestas fallidas */}
+      <FailedAnswerFeedbackModal
+        show={showFailedFeedbackModal}
+        failedCount={questionsWithOptions.length - (pendingResults?.answers.filter(a => a.isCorrect).length || 0)}
+        totalQuestions={questionsWithOptions.length}
+        feedback={failedFeedback}
+        isLoading={isFeedbackLoading}
+        onClose={handleCloseFeedbackModal}
+      />
     </>
   );
 }

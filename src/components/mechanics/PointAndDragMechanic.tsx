@@ -13,6 +13,8 @@ import { DndContext, DragOverlay } from "@dnd-kit/core";
 import { Draggable } from "./dnd/Draggable";
 import { Droppable } from "./dnd/Droppable";
 import { restrictToWindowEdges } from "@dnd-kit/modifiers";
+import FailedAnswerFeedbackModal from "../ui/FailedAnswerFeedbackModal";
+import { FailedAnswerFeedbackService } from "../../services/failed-answer-feedback.service";
 
 interface PointAndDragMechanicProps {
   challenge: Challenge;
@@ -21,6 +23,7 @@ interface PointAndDragMechanicProps {
   onComplete: (results: MechanicResults) => void;
   onProgress?: (progress: number) => void;
   onMultimediaModalOpen?: () => void;
+  onGameStarted?: () => void;
 }
 
 interface DragItem {
@@ -46,6 +49,7 @@ export default function PointAndDragMechanic({
   questions,
   onComplete,
   onProgress,
+  onGameStarted,
 }: PointAndDragMechanicProps) {
   const [gameStarted, setGameStarted] = useState(false);
   const [startTime, setStartTime] = useState<number>(0);
@@ -60,6 +64,12 @@ export default function PointAndDragMechanic({
   const [isLoadingResources, setIsLoadingResources] = useState(true);
   const [_loadedImages, setLoadedImages] = useState<Set<string>>(new Set());
   const [activeId, setActiveId] = useState(null);
+  
+  // Estados para el modal de feedback de respuestas fallidas
+  const [showFailedFeedbackModal, setShowFailedFeedbackModal] = useState(false);
+  const [failedFeedback, setFailedFeedback] = useState<string>("");
+  const [isFeedbackLoading, setIsFeedbackLoading] = useState(false);
+  const [pendingResults, setPendingResults] = useState<MechanicResults | null>(null);
 
   // Hook para efectos de sonido
   const { playSoundEffect } = useSoundEffect();
@@ -314,6 +324,7 @@ export default function PointAndDragMechanic({
     setGameStarted(true);
     setStartTime(Date.now());
     if (onProgress) onProgress(10);
+    if (onGameStarted) onGameStarted();
   };
 
   const handleSubmit = async () => {
@@ -422,9 +433,73 @@ export default function PointAndDragMechanic({
     console.log("Time spent:", timeSpent, "seconds");
     console.log("=====================================");
 
-    // Completar directamente sin mostrar modal interno
+    // Si hay fallos, mostrar modal de feedback ANTES de onComplete
+    if (!allCorrect) {
+      const failedCount = totalElements - correctPlacements;
+      console.log(`Point & Drag failed: ${failedCount} incorrect placements. Showing feedback modal...`);
+      
+      setPendingResults(results);
+      setShowFailedFeedbackModal(true);
+      setIsFeedbackLoading(true);
+      
+      generateFailedFeedback(results).then((feedback) => {
+        setFailedFeedback(feedback);
+        setIsFeedbackLoading(false);
+      });
+      
+      setIsSubmitting(false);
+      return;
+    }
+
+    // Si todo correcto, continuar flujo normal
     setIsSubmitting(false);
     onComplete(results);
+  };
+  
+  // Función para generar feedback de respuestas fallidas usando IA
+  const generateFailedFeedback = async (results: MechanicResults): Promise<string> => {
+    try {
+      // Extraer elementos mal colocados con contexto
+      const failedQuestions = results.answers
+        .filter(answer => !answer.isCorrect)
+        .map(answer => {
+          const answerData = answer.answerData as any;
+          return {
+            question_text: `Elemento: ${answerData?.item_content || 'elemento'}`,
+            user_answer: `Colocado en: ${answerData?.target_label || 'zona incorrecta'}`,
+            correct_answer: `Debía ir en: ${answerData?.item_content || 'zona correcta'}`
+          };
+        });
+
+      // Llamar al servicio de IA
+      const feedback = await FailedAnswerFeedbackService.generateFeedback(
+        challenge.id,
+        'point_and_drag',
+        failedQuestions,
+        results.answers.length
+      );
+
+      return feedback;
+    } catch (error) {
+      console.error('Error generating feedback:', error);
+      // Fallback si todo falla
+      const fallbackMessages = [
+        "Revisa las asignaciones incorrectas. Presta atención a las relaciones entre elementos.",
+        "Algunos elementos no están en su lugar correcto. Lee con cuidado las etiquetas.",
+      ];
+      return fallbackMessages[Math.floor(Math.random() * fallbackMessages.length)];
+    }
+  };
+  
+  // Handler para cerrar el modal de feedback y continuar con el flujo
+  const handleCloseFeedbackModal = () => {
+    setShowFailedFeedbackModal(false);
+    
+    if (pendingResults) {
+      console.log("Feedback modal closed. Calling onComplete...");
+      onComplete(pendingResults);
+      setPendingResults(null);
+    }
   };
   // Si no hay preguntas, mostrar mensaje
   if (totalQuestions === 0 || !currentQuestion) {
@@ -631,6 +706,16 @@ export default function PointAndDragMechanic({
           </div>
         </DndContext>
       </div>
+      
+      {/* Modal de feedback para respuestas fallidas */}
+      <FailedAnswerFeedbackModal
+        show={showFailedFeedbackModal}
+        failedCount={pendingResults?.answers.filter(a => !a.isCorrect).length || 0}
+        totalQuestions={pendingResults?.answers.length || 0}
+        feedback={failedFeedback}
+        isLoading={isFeedbackLoading}
+        onClose={handleCloseFeedbackModal}
+      />
     </div>
   );
 }

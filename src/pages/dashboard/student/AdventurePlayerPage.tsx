@@ -265,6 +265,23 @@ export default function AdventurePlayerPage() {
     setShowChallengeAnswers(true);
   };
 
+  // Función que se ejecuta cuando el usuario da clic en "Comenzar Actividad"
+  // Solo para mecánicas que tienen ese botón (PointAndDrag, PointAndClick)
+  const handleGameStarted = () => {
+    // Si hay multimedia, abrirlo con un pequeño delay
+    if (currentMultimediaResources.length > 0) {
+      setTimeout(() => {
+        handleShowMultimediaModal();
+      }, 750);
+    } else {
+      // Si no hay multimedia, abrir modal de respuestas
+      // (excepto reto 6, que espera a ResumenIAanswers)
+      if (currentChallengeIndex !== 5) {
+        tryAutoOpenAnswers();
+      }
+    }
+  };
+
   // === CONTROL DE APERTURA AUTOMÁTICA DEL MODAL DE RESPUESTAS ===
   // Usa useRef para evitar re-renders y condiciones de carrera
   const hasAutoOpenedAnswersRef = useRef(false);
@@ -284,7 +301,7 @@ export default function AdventurePlayerPage() {
     autoOpenTimerRef.current = window.setTimeout(() => {
       handleShowChallengeAnswers();
       autoOpenTimerRef.current = null;
-    }, 1500);
+    }, 750);
   };
 
   // ========================================
@@ -309,6 +326,8 @@ export default function AdventurePlayerPage() {
     finalizeAdventure, // Función para marcar la aventura como completada
     clearSession, // Función para limpiar/resetear la sesión
     getSessionStats, // Función para obtener estadísticas de la sesión
+    registerChallengeAttempt, // Función para registrar intentos de retos
+    calculateAdjustedReward, // Función para calcular recompensa ajustada según intentos
   } = useAdventureSession(user?.id || "", adventureId || "");
 
   // ========================================
@@ -419,7 +438,8 @@ export default function AdventurePlayerPage() {
     console.log("🎯 FlowState changed to:", flowState);
   }, [flowState]);
 
-  // Abrir recursos multimedia automáticamente al entrar al reto (no en escenas)
+  // Abrir multimedia/modal automáticamente para Quiz y Reflection (sin botón "comenzar")
+  // PointAndDrag y PointAndClick esperan a que el usuario de clic en "Comenzar Actividad"
   useEffect(() => {
     const prevFlowState = prevFlowStateRef.current;
     prevFlowStateRef.current = flowState;
@@ -428,35 +448,30 @@ export default function AdventurePlayerPage() {
       return;
     }
 
-    if (showMultimediaModal || currentMultimediaResources.length === 0) {
-      // Sin multimedia: disparar auto-apertura del modal de respuestas
-      // (excepto reto 6, que espera a que se cierre ResumenIAanswers)
-      if (currentMultimediaResources.length === 0 && currentChallengeIndex !== 5) {
-        tryAutoOpenAnswers();
+    // Solo para retos que NO son reto 6 (reto 6 tiene lógica especial con ResumenIAanswers)
+    if (currentChallengeIndex !== 5) {
+      const mechanicType = currentChallenge?.mechanic_type?.name;
+      const hasStartButton = mechanicType === "point_and_drag" || mechanicType === "point_and_click";
+      
+      // Quiz y Reflection (sin botón "comenzar"): abrir multimedia automáticamente si existe
+      if (!hasStartButton) {
+        if (currentMultimediaResources.length > 0) {
+          // Tiene multimedia: abrirlo automáticamente
+          setTimeout(() => {
+            handleShowMultimediaModal();
+          }, 750);
+        } else {
+          // No tiene multimedia: abrir modal de respuestas directamente
+          tryAutoOpenAnswers();
+        }
       }
-      return;
+      // PointAndDrag y PointAndClick (con botón): esperan a handleGameStarted
     }
-
-    const timeoutId = window.setTimeout(() => {
-      if (
-        flowState === "challenge" &&
-        !showScene &&
-        !showMultimediaModal &&
-        currentMultimediaResources.length > 0
-      ) {
-        handleShowMultimediaModal();
-      }
-    }, 2500); // Delay para que salgan las instrucciones primero
-
-    return () => {
-      window.clearTimeout(timeoutId);
-    };
   }, [
     flowState,
-    showScene,
-    showMultimediaModal,
     currentMultimediaResources.length,
-    handleShowMultimediaModal,
+    currentChallengeIndex,
+    currentChallenge?.mechanic_type?.name,
   ]);
 
   // ========================================
@@ -954,6 +969,11 @@ export default function AdventurePlayerPage() {
     challengeIndex: number
   ) => {
     resetAutoOpen(); // Reset auto-apertura del modal de respuestas para nuevo reto
+    
+    // Cerrar modales que puedan estar abiertos del reto anterior
+    setShowMultimediaModal(false);
+    setShowChallengeAnswers(false);
+    
     const targetChallenge = challenges[challengeIndex];
     setCurrentChallengeIndex(challengeIndex);
     console.log(
@@ -1460,10 +1480,34 @@ export default function AdventurePlayerPage() {
     const supportsQuestions =
       currentChallenge.mechanic_type?.supports_questions ?? true;
 
+    // ========================================
+    // CALCULAR RECOMPENSA AJUSTADA SEGÚN INTENTOS PREVIOS
+    // ========================================
+    // Sistema de penalización por reintentos:
+    // - Primer intento exitoso: 100% de doblones
+    // - Falló antes, ahora pasa: 50% de doblones (redondeado arriba)
+    // - Ya pasó antes: 0 doblones
+    // - Sigue fallando: 0 doblones
+
+    const baseReward = currentChallenge.reward_amount || 0;
+    const currentAttemptPassed = results.score >= 1.0; // Reto superado si score es 100%
+    
+    // Calcular recompensa ajustada
+    const adjustedReward = calculateAdjustedReward(
+      currentChallenge.id,
+      baseReward,
+      currentAttemptPassed
+    );
+
+    // Registrar este intento
+    registerChallengeAttempt(currentChallenge.id, currentAttemptPassed);
+
     // === DEBUG DE DOBLONES ===
     console.log("=== DOUBLOONS DEBUG ===");
-    console.log("Challenge reward_amount:", currentChallenge.reward_amount);
-    console.log("Results rewardEarned:", results.rewardEarned);
+    console.log("Challenge reward_amount (base):", baseReward);
+    console.log("Results rewardEarned (from mechanic):", results.rewardEarned);
+    console.log("Adjusted reward (after attempts check):", adjustedReward);
+    console.log("Current attempt passed:", currentAttemptPassed);
     console.log("Results score (mechanic):", results.score);
     console.log("Supports questions:", supportsQuestions);
     console.log("Current session totalScore BEFORE:", session?.totalScore || 0);
@@ -1474,17 +1518,18 @@ export default function AdventurePlayerPage() {
     console.log("=======================");
 
     // === REGISTRAR INTERACCIÓN COMPLETA ===
+    // IMPORTANTE: Usar adjustedReward en lugar de results.rewardEarned
     addMechanicInteraction(
       currentChallenge.id, // ID del reto
       results.mechanicType, // Tipo de mecánica (drag-drop, multiple-choice, etc.)
       supportsQuestions, // Si la mecánica soporta preguntas
-      results.rewardEarned, // 💰 Doblones ganados (ya calculados)
+      adjustedReward, // 💰 Doblones ajustados según intentos previos
       results.score, // 📊 Score/puntaje de la mecánica (0-100)
       {
         // Datos adicionales para estadísticas
         score: results.score,
         totalQuestions: results.totalQuestions || results.answers.length,
-        allCorrect: results.rewardEarned > 0,
+        allCorrect: adjustedReward > 0,
         mechanicData: results.answers,
       }
     );
@@ -1506,11 +1551,12 @@ export default function AdventurePlayerPage() {
     // ========================================
 
     // === GUARDAR RECOMPENSA PARA EL MODAL ===
-    setCurrentChallengeReward(results.rewardEarned);
+    // IMPORTANTE: Usar adjustedReward para mostrar en el modal
+    setCurrentChallengeReward(adjustedReward);
     setShowChallengeCompletedModal(true); // Mostrar modal de reto completado
 
     // === EFECTOS DE SONIDO SEGÚN EL RESULTADO ===
-    if (results.rewardEarned > 0) {
+    if (adjustedReward > 0) {
       playSoundEffect("bien-hecho", 0.9); // Sonido de éxito
     } else {
       playSoundEffect("por-poco", 0.7); // Sonido de "casi lo logras"
@@ -1518,7 +1564,7 @@ export default function AdventurePlayerPage() {
 
     // === DEBUG DEL MODAL ===
     console.log("=== MODAL DEBUG ===");
-    console.log("Setting currentChallengeReward to:", results.rewardEarned);
+    console.log("Setting currentChallengeReward to:", adjustedReward);
     console.log(
       "Showing challenge completed modal with reward:",
       results.rewardEarned
@@ -2011,11 +2057,21 @@ export default function AdventurePlayerPage() {
                 studentId={user?.id || ""}
                 adventureId={adventureId || ""}
                 onClose={() => {
-                  // Reto 6 sin multimedia: disparar auto-apertura aquí
+                  const mechanicType = currentChallenge?.mechanic_type?.name;
+                  const hasStartButton = mechanicType === "point_and_drag" || mechanicType === "point_and_click";
+                  
                   if (currentMultimediaResources.length === 0) {
+                    // Reto 6 sin multimedia: abrir modal de respuestas
+                    // (independientemente de si tiene botón "comenzar" o no)
                     tryAutoOpenAnswers();
+                  } else if (!hasStartButton) {
+                    // Reto 6 con multimedia pero SIN botón "comenzar": abrir multimedia
+                    setTimeout(() => {
+                      handleShowMultimediaModal();
+                    }, 750);
                   }
-                  // Si tiene multimedia, se disparará desde MultimediaResourcesModal onClose
+                  // Si tiene multimedia Y botón "comenzar", no hacer nada aquí
+                  // El multimedia se abrirá desde handleGameStarted cuando el usuario de clic
                 }}
               />
             )}
@@ -2034,6 +2090,7 @@ export default function AdventurePlayerPage() {
                       // TODO: Función para actualizar progreso interno del reto
                       // Actualmente no implementada
                     }}
+                    onGameStarted={handleGameStarted} // Función que se llama al dar "Comenzar Actividad"
                   />
                 )}
 
