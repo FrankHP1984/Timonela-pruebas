@@ -342,12 +342,8 @@ export default function PointAndClickMechanic({
   };
 
   // Función para generar feedback de respuestas fallidas usando IA
-  const generateFailedFeedback = async (): Promise<string> => {
+  const generateFailedFeedback = async (_results: MechanicResults): Promise<string> => {
     try {
-      if (!pendingResults) {
-        throw new Error('No pending results');
-      }
-
       // Construir contexto de fallos
       const failedQuestions = [
         {
@@ -620,7 +616,7 @@ export default function PointAndClickMechanic({
         setShowFailedFeedbackModal(true);
         setIsFeedbackLoading(true);
         
-        generateFailedFeedback().then((feedback) => {
+        generateFailedFeedback(results).then((feedback) => {
           setFailedFeedback(feedback);
           setIsFeedbackLoading(false);
         });
