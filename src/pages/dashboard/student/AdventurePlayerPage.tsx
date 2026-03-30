@@ -326,6 +326,8 @@ export default function AdventurePlayerPage() {
     finalizeAdventure, // Función para marcar la aventura como completada
     clearSession, // Función para limpiar/resetear la sesión
     getSessionStats, // Función para obtener estadísticas de la sesión
+    registerChallengeAttempt, // Función para registrar intentos de retos
+    calculateAdjustedReward, // Función para calcular recompensa ajustada según intentos
   } = useAdventureSession(user?.id || "", adventureId || "");
 
   // ========================================
@@ -1478,10 +1480,34 @@ export default function AdventurePlayerPage() {
     const supportsQuestions =
       currentChallenge.mechanic_type?.supports_questions ?? true;
 
+    // ========================================
+    // CALCULAR RECOMPENSA AJUSTADA SEGÚN INTENTOS PREVIOS
+    // ========================================
+    // Sistema de penalización por reintentos:
+    // - Primer intento exitoso: 100% de doblones
+    // - Falló antes, ahora pasa: 50% de doblones (redondeado arriba)
+    // - Ya pasó antes: 0 doblones
+    // - Sigue fallando: 0 doblones
+
+    const baseReward = currentChallenge.reward_amount || 0;
+    const currentAttemptPassed = results.score >= 1.0; // Reto superado si score es 100%
+    
+    // Calcular recompensa ajustada
+    const adjustedReward = calculateAdjustedReward(
+      currentChallenge.id,
+      baseReward,
+      currentAttemptPassed
+    );
+
+    // Registrar este intento
+    registerChallengeAttempt(currentChallenge.id, currentAttemptPassed);
+
     // === DEBUG DE DOBLONES ===
     console.log("=== DOUBLOONS DEBUG ===");
-    console.log("Challenge reward_amount:", currentChallenge.reward_amount);
-    console.log("Results rewardEarned:", results.rewardEarned);
+    console.log("Challenge reward_amount (base):", baseReward);
+    console.log("Results rewardEarned (from mechanic):", results.rewardEarned);
+    console.log("Adjusted reward (after attempts check):", adjustedReward);
+    console.log("Current attempt passed:", currentAttemptPassed);
     console.log("Results score (mechanic):", results.score);
     console.log("Supports questions:", supportsQuestions);
     console.log("Current session totalScore BEFORE:", session?.totalScore || 0);
@@ -1492,17 +1518,18 @@ export default function AdventurePlayerPage() {
     console.log("=======================");
 
     // === REGISTRAR INTERACCIÓN COMPLETA ===
+    // IMPORTANTE: Usar adjustedReward en lugar de results.rewardEarned
     addMechanicInteraction(
       currentChallenge.id, // ID del reto
       results.mechanicType, // Tipo de mecánica (drag-drop, multiple-choice, etc.)
       supportsQuestions, // Si la mecánica soporta preguntas
-      results.rewardEarned, // 💰 Doblones ganados (ya calculados)
+      adjustedReward, // 💰 Doblones ajustados según intentos previos
       results.score, // 📊 Score/puntaje de la mecánica (0-100)
       {
         // Datos adicionales para estadísticas
         score: results.score,
         totalQuestions: results.totalQuestions || results.answers.length,
-        allCorrect: results.rewardEarned > 0,
+        allCorrect: adjustedReward > 0,
         mechanicData: results.answers,
       }
     );
@@ -1524,11 +1551,12 @@ export default function AdventurePlayerPage() {
     // ========================================
 
     // === GUARDAR RECOMPENSA PARA EL MODAL ===
-    setCurrentChallengeReward(results.rewardEarned);
+    // IMPORTANTE: Usar adjustedReward para mostrar en el modal
+    setCurrentChallengeReward(adjustedReward);
     setShowChallengeCompletedModal(true); // Mostrar modal de reto completado
 
     // === EFECTOS DE SONIDO SEGÚN EL RESULTADO ===
-    if (results.rewardEarned > 0) {
+    if (adjustedReward > 0) {
       playSoundEffect("bien-hecho", 0.9); // Sonido de éxito
     } else {
       playSoundEffect("por-poco", 0.7); // Sonido de "casi lo logras"
@@ -1536,7 +1564,7 @@ export default function AdventurePlayerPage() {
 
     // === DEBUG DEL MODAL ===
     console.log("=== MODAL DEBUG ===");
-    console.log("Setting currentChallengeReward to:", results.rewardEarned);
+    console.log("Setting currentChallengeReward to:", adjustedReward);
     console.log(
       "Showing challenge completed modal with reward:",
       results.rewardEarned
