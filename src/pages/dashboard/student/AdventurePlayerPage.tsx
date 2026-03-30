@@ -49,7 +49,6 @@ import { X } from "lucide-react";
 import MechanicRenderer, {
   MechanicResults,
 } from "@/components/mechanics/MechanicRenderer";
-import MechanicErrorBoundary from "@/components/mechanics/MechanicErrorBoundary";
 import SceneRenderer from "@/components/SceneRenderer";
 import AdventureHeader from "@/components/AdventureHeader";
 import ChallengeCompletedModal from "@/components/ui/ChallengeCompletedModal";
@@ -2082,19 +2081,17 @@ export default function AdventurePlayerPage() {
                 {/* === RENDERIZADOR DE MECÁNICA === */}
                 {/* Este componente maneja todas las diferentes mecánicas (drag&drop, multiple choice, etc.) */}
                 {currentChallenge && (
-                  <MechanicErrorBoundary>
-                    <MechanicRenderer
-                      challenge={currentChallenge} // Datos del reto actual
-                      questions={currentQuestions} // Preguntas asociadas al reto
-                      multimediaResources={currentMultimediaResources} // Recursos adicionales
-                      onComplete={handleMechanicComplete} // Función que se llama al completar
-                      onProgress={() => {
-                        // TODO: Función para actualizar progreso interno del reto
-                        // Actualmente no implementada
-                      }}
-                      onGameStarted={handleGameStarted} // Función que se llama al dar "Comenzar Actividad"
-                    />
-                  </MechanicErrorBoundary>
+                  <MechanicRenderer
+                    challenge={currentChallenge} // Datos del reto actual
+                    questions={currentQuestions} // Preguntas asociadas al reto
+                    multimediaResources={currentMultimediaResources} // Recursos adicionales
+                    onComplete={handleMechanicComplete} // Función que se llama al completar
+                    onProgress={() => {
+                      // TODO: Función para actualizar progreso interno del reto
+                      // Actualmente no implementada
+                    }}
+                    onGameStarted={handleGameStarted} // Función que se llama al dar "Comenzar Actividad"
+                  />
                 )}
 
                 {/* === CONTENIDO DE PRUEBA COMENTADO === */}
