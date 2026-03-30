@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { Challenge, ChallengeQuestion } from '../../types/game-content'
-import { MechanicResults } from './MechanicRenderer'
+import { MechanicResults } from './MechanicResults'
 import { Dialog, DialogContent } from '../ui/dialog'
 import { Button } from '../ui/button'
 import { Card } from '../ui/card'

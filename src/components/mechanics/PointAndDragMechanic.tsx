@@ -4,7 +4,7 @@ import {
   ChallengeQuestion,
   MultimediaResource,
 } from "../../types/game-content";
-import { MechanicResults } from "./MechanicRenderer";
+import { MechanicResults } from "./MechanicResults";
 import { Dialog, DialogContent } from "../ui/dialog";
 import { Button } from "../ui/button";
 import { Badge } from "../ui/badge";
@@ -14,7 +14,6 @@ import { Draggable } from "./dnd/Draggable";
 import { Droppable } from "./dnd/Droppable";
 import { restrictToWindowEdges } from "@dnd-kit/modifiers";
 import FailedAnswerFeedbackModal from "../ui/FailedAnswerFeedbackModal";
-import { FailedAnswerFeedbackService } from "../../services/failed-answer-feedback.service";
 
 interface PointAndDragMechanicProps {
   challenge: Challenge;
@@ -471,7 +470,8 @@ export default function PointAndDragMechanic({
           };
         });
 
-      // Llamar al servicio de IA
+      // Llamar al servicio de IA (import dinámico para evitar dependencias circulares)
+      const { FailedAnswerFeedbackService } = await import("../../services/failed-answer-feedback.service");
       const feedback = await FailedAnswerFeedbackService.generateFeedback(
         challenge.id,
         'point_and_drag',
