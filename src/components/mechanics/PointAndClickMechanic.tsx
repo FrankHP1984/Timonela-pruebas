@@ -1,16 +1,15 @@
-﻿import React, { useState, useEffect, useRef, useCallback } from "react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
 import {
   Challenge,
   ChallengeQuestion,
   MultimediaResource,
 } from "../../types/game-content";
-import { MechanicResults } from "./MechanicResults";
+import { MechanicResults } from "./MechanicRenderer";
 import { Dialog, DialogContent } from "../ui/dialog";
 import { Button } from "../ui/button";
 import { Badge } from "../ui/badge";
 import { Timer, Target } from "lucide-react";
 import { useSoundEffect } from "../../hooks/useSound";
-import FailedAnswerFeedbackModal from "../ui/FailedAnswerFeedbackModal";
 
 interface ClickableObject {
   id: string;
@@ -59,12 +58,6 @@ export default function PointAndClickMechanic({
   const [gameStarted, setGameStarted] = useState(false);
   const [gameEnded, setGameEnded] = useState(false);
   const [timeLeft, setTimeLeft] = useState(0);
-  
-  // Estados para el modal de feedback de respuestas fallidas
-  const [showFailedFeedbackModal, setShowFailedFeedbackModal] = useState(false);
-  const [failedFeedback, setFailedFeedback] = useState<string>("");
-  const [isFeedbackLoading, setIsFeedbackLoading] = useState(false);
-  const [pendingResults, setPendingResults] = useState<MechanicResults | null>(null);
   const [totalClicks, setTotalClicks] = useState(0);
   const [clickedObjects, setClickedObjects] = useState<Set<string>>(new Set());
   const [allClickedObjects, setAllClickedObjects] = useState<Set<string>>(
@@ -341,50 +334,6 @@ export default function PointAndClickMechanic({
     if (onProgress) onProgress(10);
   };
 
-  // Función para generar feedback de respuestas fallidas usando IA
-  const generateFailedFeedback = async (_results: MechanicResults): Promise<string> => {
-    try {
-      // Construir contexto de fallos
-      const failedQuestions = [
-        {
-          question_text: 'Objetivos del reto Point & Click',
-          user_answer: `Clickeaste ${totalClicks} veces, eliminaste ${allClickedObjects.size} objetivos`,
-          correct_answer: `Debías eliminar todos los objetivos (${config?.objects.filter(o => o.type === 'target').length || 0}) sin exceder ${config?.success_threshold || 0} clics y sin clickear elementos prohibidos`
-        }
-      ];
-
-      // Llamar al servicio de IA (import dinámico para evitar dependencias circulares)
-      const { FailedAnswerFeedbackService } = await import("../../services/failed-answer-feedback.service");
-      const feedback = await FailedAnswerFeedbackService.generateFeedback(
-        challenge.id,
-        'point_and_click',
-        failedQuestions,
-        1
-      );
-
-      return feedback;
-    } catch (error) {
-      console.error('Error generating feedback:', error);
-      // Fallback si todo falla
-      const fallbackMessages = [
-        "Revisa los objetivos que debías eliminar. Presta atención a los detalles visuales.",
-        "Algunos objetivos no fueron eliminados o clickeaste elementos incorrectos. Observa con cuidado.",
-      ];
-      return fallbackMessages[Math.floor(Math.random() * fallbackMessages.length)];
-    }
-  };
-  
-  // Handler para cerrar el modal de feedback y continuar con el flujo
-  const handleCloseFeedbackModal = () => {
-    setShowFailedFeedbackModal(false);
-    
-    if (pendingResults) {
-      console.log("Feedback modal closed. Calling onComplete...");
-      onComplete(pendingResults);
-      setPendingResults(null);
-    }
-  };
-
   const endGame = useCallback(
     (finalClickedObjects?: Set<string>, finalTotalClicks?: number) => {
       console.log("[ENDGAME] endGame called. gameEnded:", gameEnded);
@@ -607,22 +556,6 @@ export default function PointAndClickMechanic({
 
       onCompleteCalledRef.current = true;
       console.log("[ENDGAME] Marking onComplete as called and proceeding...");
-
-      // Si el jugador falló, mostrar modal de feedback ANTES de onComplete
-      if (!passed) {
-        console.log("[ENDGAME] Player failed. Showing feedback modal...");
-        
-        setPendingResults(results);
-        setShowFailedFeedbackModal(true);
-        setIsFeedbackLoading(true);
-        
-        generateFailedFeedback(results).then((feedback) => {
-          setFailedFeedback(feedback);
-          setIsFeedbackLoading(false);
-        });
-        
-        return;
-      }
 
       try {
         onComplete(results);
@@ -1056,16 +989,6 @@ export default function PointAndClickMechanic({
           </div>
         ))}
       </div>
-      
-      {/* Modal de feedback para respuestas fallidas */}
-      <FailedAnswerFeedbackModal
-        show={showFailedFeedbackModal}
-        failedCount={1}
-        totalQuestions={1}
-        feedback={failedFeedback}
-        isLoading={isFeedbackLoading}
-        onClose={handleCloseFeedbackModal}
-      />
     </div>
   );
 }
