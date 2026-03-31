@@ -9,11 +9,6 @@ export interface LocalAnswer extends UserAnswer {
   doubloons_earned?: number
 }
 
-export interface ChallengeAttemptInfo {
-  firstAttemptPassed: boolean  // ¿Pasó el reto en el primer intento?
-  totalAttempts: number         // Contador total de intentos
-}
-
 export interface AdventureSession {
   studentId: string
   adventureId: string
@@ -22,7 +17,6 @@ export interface AdventureSession {
   totalScore: number
   totalDoubloons: number
   mechanicsCompleted: number // Contador de mecánicas completadas para calcular promedio
-  challengeAttempts: Record<string, ChallengeAttemptInfo> // Tracking de intentos por reto
   startTime: number
   isFinalized: boolean
 }
@@ -55,7 +49,6 @@ export function useAdventureSession(studentId: string, adventureId: string) {
       totalScore: 0,
       totalDoubloons: 0,
       mechanicsCompleted: 0,
-      challengeAttempts: {}, // Inicializar tracking vacío
       startTime: Date.now(),
       isFinalized: false
     }
@@ -296,95 +289,6 @@ export function useAdventureSession(studentId: string, adventureId: string) {
   }, [session])
 
   /**
-   * Registra un intento de reto
-   * @param challengeId - ID del reto
-   * @param passed - Si el reto fue superado (score >= 1.0)
-   */
-  const registerChallengeAttempt = useCallback((challengeId: string, passed: boolean) => {
-    if (!session) {
-      setError('No hay sesión activa')
-      return
-    }
-
-    setSession(prev => {
-      if (!prev) return prev
-
-      const currentAttempts = prev.challengeAttempts[challengeId]
-      
-      // Primer intento de este reto
-      if (!currentAttempts) {
-        return {
-          ...prev,
-          challengeAttempts: {
-            ...prev.challengeAttempts,
-            [challengeId]: {
-              firstAttemptPassed: passed,
-              totalAttempts: 1
-            }
-          }
-        }
-      }
-
-      // Intentos subsecuentes
-      return {
-        ...prev,
-        challengeAttempts: {
-          ...prev.challengeAttempts,
-          [challengeId]: {
-            ...currentAttempts,
-            totalAttempts: currentAttempts.totalAttempts + 1
-          }
-        }
-      }
-    })
-
-    console.log(`Challenge attempt registered: ${challengeId}, passed: ${passed}`)
-  }, [session])
-
-  /**
-   * Obtiene información de intentos de un reto
-   * @param challengeId - ID del reto
-   * @returns Información de intentos o null si es el primer intento
-   */
-  const getChallengeAttemptInfo = useCallback((challengeId: string): ChallengeAttemptInfo | null => {
-    if (!session) return null
-    return session.challengeAttempts[challengeId] || null
-  }, [session])
-
-  /**
-   * Calcula la recompensa ajustada según intentos previos
-   * @param challengeId - ID del reto
-   * @param baseReward - Recompensa base del reto
-   * @param currentAttemptPassed - Si el intento actual fue superado
-   * @returns Recompensa ajustada
-   */
-  const calculateAdjustedReward = useCallback((challengeId: string, baseReward: number, currentAttemptPassed: boolean): number => {
-    const attemptInfo = getChallengeAttemptInfo(challengeId)
-
-    // Primer intento
-    if (!attemptInfo) {
-      return currentAttemptPassed ? baseReward : 0
-    }
-
-    // Ya pasó el reto antes → 0 doblones
-    if (attemptInfo.firstAttemptPassed) {
-      console.log(`Challenge ${challengeId}: Already passed before, reward = 0`)
-      return 0
-    }
-
-    // Falló antes, ahora pasa → 50% redondeado arriba
-    if (currentAttemptPassed) {
-      const halfReward = Math.ceil(baseReward * 0.5)
-      console.log(`Challenge ${challengeId}: Failed before, now passed, reward = ${halfReward} (50% of ${baseReward})`)
-      return halfReward
-    }
-
-    // Sigue fallando → 0 doblones
-    console.log(`Challenge ${challengeId}: Failed again, reward = 0`)
-    return 0
-  }, [getChallengeAttemptInfo])
-
-  /**
    * Limpia la sesión actual
    */
   const clearSession = useCallback(() => {
@@ -426,9 +330,6 @@ export function useAdventureSession(studentId: string, adventureId: string) {
     updateDoubloons,
     finalizeAdventure,
     clearSession,
-    getSessionStats,
-    registerChallengeAttempt,
-    getChallengeAttemptInfo,
-    calculateAdjustedReward
+    getSessionStats
   }
 }

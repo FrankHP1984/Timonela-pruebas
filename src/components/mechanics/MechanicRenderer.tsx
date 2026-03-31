@@ -8,9 +8,6 @@ import {
   MechanicLoadingFallback 
 } from './MechanicLoadingFallback'
 
-import type { MechanicResults } from './MechanicResults'
-export type { MechanicResults } from './MechanicResults'
-
 const QuizMechanic = lazy(() => import('./QuizMechanic'))
 const ReflectionMechanic = lazy(() => import('./ReflectionMechanic'))
 const PointAndDragMechanic = lazy(() => import('./PointAndDragMechanic'))
@@ -25,7 +22,16 @@ interface MechanicRendererProps {
   onComplete: (results: MechanicResults) => void
   onProgress?: (progress: number) => void
   onOpenMultimediaModal?: () => void
-  onGameStarted?: () => void
+}
+
+export interface MechanicResults {
+  challengeId: string
+  mechanicType: string
+  answers: any[]
+  score: number
+  totalQuestions: number
+  timeSpent: number
+  rewardEarned: number
 }
 
 export default function MechanicRenderer({
@@ -34,8 +40,7 @@ export default function MechanicRenderer({
   multimediaResources = [],
   onComplete,
   onProgress,
-  onOpenMultimediaModal,
-  onGameStarted
+  onOpenMultimediaModal
 }: MechanicRendererProps) {
   // Helper para crear fallbacks con información del reto
   const createFallbackWithChallengeInfo = (mechanicName: string) => (
@@ -80,7 +85,6 @@ export default function MechanicRenderer({
             questions={questions.filter(q => q.question_type === 'drag_drop')}
             onComplete={onComplete}
             onProgress={onProgress}
-            onGameStarted={onGameStarted}
           />
         </Suspense>
       )
@@ -95,7 +99,6 @@ export default function MechanicRenderer({
             questions={questions.filter(q => q.question_type === 'point_click')}
             onComplete={onComplete}
             onProgress={onProgress}
-            onGameStarted={onGameStarted}
           />
         </Suspense>
       )

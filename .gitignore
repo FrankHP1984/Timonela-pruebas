@@ -24,7 +24,6 @@ dist-ssr
 *.sw?
 
 .env
-docs_local/
 
-# Auditorías y documentos internos (no commitear)
+# Auditorías (documentos internos, no commitear)
 AUDITORIA_*.md
