@@ -34,6 +34,16 @@ export interface MechanicResults {
   rewardEarned: number
 }
 
+export interface MechanicResults {
+  challengeId: string
+  mechanicType: string
+  answers: any[]
+  score: number
+  totalQuestions: number
+  timeSpent: number
+  rewardEarned: number
+}
+
 export default function MechanicRenderer({
   challenge,
   questions,
