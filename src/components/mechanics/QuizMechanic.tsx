@@ -141,6 +141,7 @@ export default function QuizMechanic({
         ? getRandomMessage(correctMessages)
         : getRandomMessage(incorrectMessages);
       setMotivationText(msg);
+
       setShowMotivation(true);
       return;
     }
