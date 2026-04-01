@@ -301,10 +301,19 @@ export function useAdventureSession(studentId: string, adventureId: string) {
    * @param passed - Si el reto fue superado (score >= 1.0)
    */
   const registerChallengeAttempt = useCallback((challengeId: string, passed: boolean) => {
+    console.log(`📝 registerChallengeAttempt called:`)
+    console.log(`   challengeId: ${challengeId}`)
+    console.log(`   passed: ${passed}`)
+    console.log(`   session exists:`, !!session)
+    
     if (!session) {
+      console.log(`   ❌ ERROR: No hay sesión activa`)
       setError('No hay sesión activa')
       return
     }
+
+    const currentAttempts = session.challengeAttempts[challengeId]
+    console.log(`   currentAttempts BEFORE:`, currentAttempts)
 
     setSession(prev => {
       if (!prev) return prev
@@ -313,32 +322,38 @@ export function useAdventureSession(studentId: string, adventureId: string) {
       
       // Primer intento de este reto
       if (!currentAttempts) {
+        const newAttempt = {
+          firstAttemptPassed: passed,
+          totalAttempts: 1
+        }
+        console.log(`   ✅ PRIMER INTENTO - Guardando:`, newAttempt)
         return {
           ...prev,
           challengeAttempts: {
             ...prev.challengeAttempts,
-            [challengeId]: {
-              firstAttemptPassed: passed,
-              totalAttempts: 1
-            }
+            [challengeId]: newAttempt
           }
         }
       }
 
       // Intentos subsecuentes
+      const updatedAttempt = {
+        ...currentAttempts,
+        // Si pasa el reto en un intento subsecuente, actualizar firstAttemptPassed
+        firstAttemptPassed: currentAttempts.firstAttemptPassed || passed,
+        totalAttempts: currentAttempts.totalAttempts + 1
+      }
+      console.log(`   ⚠️ INTENTO SUBSECUENTE - Guardando:`, updatedAttempt)
       return {
         ...prev,
         challengeAttempts: {
           ...prev.challengeAttempts,
-          [challengeId]: {
-            ...currentAttempts,
-            totalAttempts: currentAttempts.totalAttempts + 1
-          }
+          [challengeId]: updatedAttempt
         }
       }
     })
 
-    console.log(`Challenge attempt registered: ${challengeId}, passed: ${passed}`)
+    console.log(`   ✅ Challenge attempt registered successfully`)
   }, [session])
 
   /**
@@ -361,26 +376,34 @@ export function useAdventureSession(studentId: string, adventureId: string) {
   const calculateAdjustedReward = useCallback((challengeId: string, baseReward: number, currentAttemptPassed: boolean): number => {
     const attemptInfo = getChallengeAttemptInfo(challengeId)
 
+    console.log(`💰 calculateAdjustedReward called:`)
+    console.log(`   challengeId: ${challengeId}`)
+    console.log(`   baseReward: ${baseReward}`)
+    console.log(`   currentAttemptPassed: ${currentAttemptPassed}`)
+    console.log(`   attemptInfo:`, attemptInfo)
+
     // Primer intento
     if (!attemptInfo) {
-      return currentAttemptPassed ? baseReward : 0
+      const reward = currentAttemptPassed ? baseReward : 0
+      console.log(`   ✅ PRIMER INTENTO → reward = ${reward}`)
+      return reward
     }
 
     // Ya pasó el reto antes → 0 doblones
     if (attemptInfo.firstAttemptPassed) {
-      console.log(`Challenge ${challengeId}: Already passed before, reward = 0`)
+      console.log(`   ❌ YA PASÓ ANTES → reward = 0`)
       return 0
     }
 
     // Falló antes, ahora pasa → 50% redondeado arriba
     if (currentAttemptPassed) {
       const halfReward = Math.ceil(baseReward * 0.5)
-      console.log(`Challenge ${challengeId}: Failed before, now passed, reward = ${halfReward} (50% of ${baseReward})`)
+      console.log(`   ⚠️ FALLÓ ANTES, AHORA PASA → reward = ${halfReward} (50% of ${baseReward})`)
       return halfReward
     }
 
     // Sigue fallando → 0 doblones
-    console.log(`Challenge ${challengeId}: Failed again, reward = 0`)
+    console.log(`   ❌ SIGUE FALLANDO → reward = 0`)
     return 0
   }, [getChallengeAttemptInfo])
 

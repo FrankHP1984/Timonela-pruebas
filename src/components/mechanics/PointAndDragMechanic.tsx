@@ -429,6 +429,7 @@ export default function PointAndDragMechanic({
     setIsSubmitting(false);
     onComplete(results);
   };
+
   // Si no hay preguntas, mostrar mensaje
   if (totalQuestions === 0 || !currentQuestion) {
     return (

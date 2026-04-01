@@ -268,18 +268,20 @@ export default function AdventurePlayerPage() {
   // Función que se ejecuta cuando el usuario da clic en "Comenzar Actividad"
   // Solo para mecánicas que tienen ese botón (PointAndDrag, PointAndClick)
   const handleGameStarted = () => {
-    // Si hay multimedia, abrirlo con un pequeño delay
-    if (currentMultimediaResources.length > 0) {
-      setTimeout(() => {
+    // IMPORTANTE: Esperar a que el modal de instrucciones se cierre completamente
+    // El Dialog de shadcn/ui tarda ~300ms en cerrarse (animación)
+    // Usamos 400ms para asegurar que el modal está completamente cerrado
+    setTimeout(() => {
+      if (currentMultimediaResources.length > 0) {
         handleShowMultimediaModal();
-      }, 750);
-    } else {
-      // Si no hay multimedia, abrir modal de respuestas
-      // (excepto reto 6, que espera a ResumenIAanswers)
-      if (currentChallengeIndex !== 5) {
-        tryAutoOpenAnswers();
+      } else {
+        // Si no hay multimedia, abrir modal de respuestas
+        // (excepto reto 6, que espera a ResumenIAanswers)
+        if (currentChallengeIndex !== 5) {
+          tryAutoOpenAnswers();
+        }
       }
-    }
+    }, 400);
   };
 
   // === CONTROL DE APERTURA AUTOMÁTICA DEL MODAL DE RESPUESTAS ===
@@ -459,7 +461,7 @@ export default function AdventurePlayerPage() {
           // Tiene multimedia: abrirlo automáticamente
           setTimeout(() => {
             handleShowMultimediaModal();
-          }, 750);
+          }, 300);
         } else {
           // No tiene multimedia: abrir modal de respuestas directamente
           tryAutoOpenAnswers();
@@ -1492,6 +1494,14 @@ export default function AdventurePlayerPage() {
     const baseReward = currentChallenge.reward_amount || 0;
     const currentAttemptPassed = results.score >= 1.0; // Reto superado si score es 100%
     
+    // === DEBUG: Estado ANTES de calcular recompensa ===
+    console.log("🔍 ANTES de calculateAdjustedReward:");
+    console.log("  Challenge ID:", currentChallenge.id);
+    console.log("  Base reward:", baseReward);
+    console.log("  Current attempt passed:", currentAttemptPassed);
+    console.log("  Session challengeAttempts:", session?.challengeAttempts);
+    console.log("  Attempt info for this challenge:", session?.challengeAttempts?.[currentChallenge.id]);
+    
     // Calcular recompensa ajustada
     const adjustedReward = calculateAdjustedReward(
       currentChallenge.id,
@@ -1499,8 +1509,15 @@ export default function AdventurePlayerPage() {
       currentAttemptPassed
     );
 
+    console.log("🎯 DESPUÉS de calculateAdjustedReward:");
+    console.log("  Adjusted reward:", adjustedReward);
+
     // Registrar este intento
     registerChallengeAttempt(currentChallenge.id, currentAttemptPassed);
+    
+    console.log("📝 DESPUÉS de registerChallengeAttempt:");
+    console.log("  Session challengeAttempts:", session?.challengeAttempts);
+    console.log("  Attempt info for this challenge:", session?.challengeAttempts?.[currentChallenge.id]);
 
     // === DEBUG DE DOBLONES ===
     console.log("=== DOUBLOONS DEBUG ===");
@@ -2060,18 +2077,20 @@ export default function AdventurePlayerPage() {
                   const mechanicType = currentChallenge?.mechanic_type?.name;
                   const hasStartButton = mechanicType === "point_and_drag" || mechanicType === "point_and_click";
                   
-                  if (currentMultimediaResources.length === 0) {
-                    // Reto 6 sin multimedia: abrir modal de respuestas
-                    // (independientemente de si tiene botón "comenzar" o no)
-                    tryAutoOpenAnswers();
-                  } else if (!hasStartButton) {
-                    // Reto 6 con multimedia pero SIN botón "comenzar": abrir multimedia
-                    setTimeout(() => {
+                  // IMPORTANTE: Esperar a que el modal de ResumenIAanswers se cierre completamente
+                  // El Dialog tarda ~300ms en cerrarse (animación)
+                  // Usamos 400ms para asegurar que el modal está completamente cerrado
+                  setTimeout(() => {
+                    if (currentMultimediaResources.length === 0) {
+                      // Reto 6 sin multimedia: abrir modal de respuestas
+                      tryAutoOpenAnswers();
+                    } else if (!hasStartButton) {
+                      // Reto 6 con multimedia pero SIN botón "comenzar": abrir multimedia
                       handleShowMultimediaModal();
-                    }, 750);
-                  }
-                  // Si tiene multimedia Y botón "comenzar", no hacer nada aquí
-                  // El multimedia se abrirá desde handleGameStarted cuando el usuario de clic
+                    }
+                    // Si tiene multimedia Y botón "comenzar", no hacer nada aquí
+                    // El multimedia se abrirá desde handleGameStarted cuando el usuario de clic
+                  }, 400);
                 }}
               />
             )}
@@ -2329,7 +2348,7 @@ export default function AdventurePlayerPage() {
         rewardAmount={currentChallengeReward} // Cantidad de doblones ganados
         onCollect={handleCollectReward} // Función que se ejecuta al hacer click en "Recoger"
         title={
-          currentChallengeReward > 0 ? "¡Reto superado!" : "¡Reto completado!"
+          currentChallengeReward > 0 ? "¡Reto superado!" : "¡Reto fallido!"
         } // Título dinámico
         description={
           currentChallengeReward > 0
