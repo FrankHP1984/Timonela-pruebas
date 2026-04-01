@@ -58,7 +58,7 @@ const ChallengeCompletedModal: React.FC<ChallengeCompletedModalProps> = ({
                 </div>
               ) : (
                 <div className="w-20 h-20 bg-gray-200 rounded-full flex items-center justify-center">
-                  <span className="text-4xl">😔</span>
+                  <span className="text-4xl">�</span>
                 </div>
               )}
             </div>

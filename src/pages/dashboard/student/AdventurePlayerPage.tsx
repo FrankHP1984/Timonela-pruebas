@@ -57,7 +57,6 @@ import { MultimediaResourcesModal } from "@/components/MultimediaResourcesModal"
 import FloatingChatButton from "@/components/ui/FloatingChatButton";
 import { ChallengeRecommendationsDisplay } from "@/components/ChallengeRecommendationsDisplay";
 import QuestionAfterChallengeModal from "@/components/ui/QuestionAfterChallengeModal";
-import PreAnswerFeedbackModal from "@/components/ui/PreAnswerFeedbackModal";
 import FloatingChallengeAnswers from "@/components/ui/FloatingChallengeAnswers";
 import AnswersModal from "@/components/AnswersModal";
 import { ResumenIAanswers } from "@/components/ResumenIAanswers";
@@ -104,11 +103,6 @@ export default function AdventurePlayerPage() {
   const [showQuestionModal, setShowQuestionModal] = useState(false);
   const [showChatbox, setShowChatbox] = useState(false); // Modal del chatbox de ayuda
   const [showChallengeAnswers, setShowChallengeAnswers] = useState(false);
-  const [preAnswerModal, setPreAnswerModal] = useState<{
-    show: boolean;
-    isCorrect: boolean;
-    resume: (() => void) | null;
-  }>({ show: false, isCorrect: false, resume: null });
   // === ESTADOS COMENTADOS (FUNCIONALIDADES DESHABILITADAS) ===
   // const [showRecommendationsModal, setShowRecommendationsModal] = useState(false)
   // const [currentAttemptId, setCurrentAttemptId] = useState<string | null>(null)
@@ -445,19 +439,12 @@ export default function AdventurePlayerPage() {
       return;
     }
 
-    // Verificar si el reto actual tiene botón "Comenzar Actividad"
-    const currentChallenge = getCurrentChallenge();
-    const mechanicType = currentChallenge?.mechanic_type?.name;
-    const hasStartButton = mechanicType === "point_and_drag" || mechanicType === "point_and_click";
-
     const timeoutId = window.setTimeout(() => {
       if (
         flowState === "challenge" &&
         !showScene &&
         !showMultimediaModal &&
-        currentMultimediaResources.length > 0 &&
-        currentChallengeIndex !== 5 && // IMPORTANTE: Excluir reto 6 - tiene su propia lógica en ResumenIAanswers
-        !hasStartButton // IMPORTANTE: Excluir Point and Drag/Click - multimedia se abre al pulsar "Comenzar"
+        currentMultimediaResources.length > 0
       ) {
         handleShowMultimediaModal();
       }
@@ -471,10 +458,7 @@ export default function AdventurePlayerPage() {
     showScene,
     showMultimediaModal,
     currentMultimediaResources.length,
-    currentChallengeIndex,
     handleShowMultimediaModal,
-    tryAutoOpenAnswers,
-    getCurrentChallenge,
   ]);
 
   // ========================================
@@ -1566,17 +1550,7 @@ export default function AdventurePlayerPage() {
     // === GUARDAR RECOMPENSA PARA EL MODAL ===
     // IMPORTANTE: Usar adjustedReward para mostrar en el modal
     setCurrentChallengeReward(adjustedReward);
-
-    // Si el reto fue fallido, mostrar feedback antes del modal de recompensa
-    if (adjustedReward === 0) {
-      setPreAnswerModal({
-        show: true,
-        isCorrect: false,
-        resume: () => setShowChallengeCompletedModal(true),
-      });
-    } else {
-      setShowChallengeCompletedModal(true);
-    }
+    setShowChallengeCompletedModal(true); // Mostrar modal de reto completado
 
     // === EFECTOS DE SONIDO SEGÚN EL RESULTADO ===
     if (adjustedReward > 0) {
@@ -1602,12 +1576,6 @@ export default function AdventurePlayerPage() {
   // FUNCIÓN: RECOGER RECOMPENSA
   // ========================================
   // Se ejecuta cuando el usuario hace click en "Recoger" en el modal de reto completado
-
-  const handlePreAnswerClose = () => {
-    const resume = preAnswerModal.resume;
-    setPreAnswerModal({ show: false, isCorrect: false, resume: null });
-    resume?.();
-  };
 
   const handleCollectReward = () => {
     console.log("💰 handleCollectReward called");
@@ -2344,15 +2312,6 @@ export default function AdventurePlayerPage() {
           </div>
         </DialogContent>
       </Dialog>
-
-      {/* ========================================
-          MODAL: FEEDBACK POR RESPUESTA (antes del motivacional)
-          ======================================== */}
-      <PreAnswerFeedbackModal
-        show={preAnswerModal.show}
-        isCorrect={preAnswerModal.isCorrect}
-        onClose={handlePreAnswerClose}
-      />
 
       {/* ========================================
           MODAL 3: RETO COMPLETADO

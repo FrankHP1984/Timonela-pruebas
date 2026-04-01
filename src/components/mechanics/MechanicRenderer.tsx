@@ -50,7 +50,7 @@ export default function MechanicRenderer({
   multimediaResources = [],
   onComplete,
   onProgress,
-  onOpenMultimediaModal,
+  onOpenMultimediaModal
 }: MechanicRendererProps) {
   // Helper para crear fallbacks con información del reto
   const createFallbackWithChallengeInfo = (mechanicName: string) => (
