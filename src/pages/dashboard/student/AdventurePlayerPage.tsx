@@ -439,12 +439,19 @@ export default function AdventurePlayerPage() {
       return;
     }
 
+    // Verificar si el reto actual tiene botón "Comenzar Actividad"
+    const currentChallenge = getCurrentChallenge();
+    const mechanicType = currentChallenge?.mechanic_type?.name;
+    const hasStartButton = mechanicType === "point_and_drag" || mechanicType === "point_and_click";
+
     const timeoutId = window.setTimeout(() => {
       if (
         flowState === "challenge" &&
         !showScene &&
         !showMultimediaModal &&
-        currentMultimediaResources.length > 0
+        currentMultimediaResources.length > 0 &&
+        currentChallengeIndex !== 5 && // IMPORTANTE: Excluir reto 6 - tiene su propia lógica en ResumenIAanswers
+        !hasStartButton // IMPORTANTE: Excluir Point and Drag/Click - multimedia se abre al pulsar "Comenzar"
       ) {
         handleShowMultimediaModal();
       }
@@ -458,7 +465,10 @@ export default function AdventurePlayerPage() {
     showScene,
     showMultimediaModal,
     currentMultimediaResources.length,
+    currentChallengeIndex,
     handleShowMultimediaModal,
+    tryAutoOpenAnswers,
+    getCurrentChallenge,
   ]);
 
   // ========================================
