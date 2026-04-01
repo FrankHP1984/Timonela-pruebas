@@ -28,3 +28,6 @@ dist-ssr
 # Auditorías (documentos internos, no commitear)
 AUDITORIA_*.md
 docs_local/CONTEXTO_PROYECTO.md
+
+# Claude Code (configuración local)
+.claude/
