@@ -58,6 +58,7 @@ import FloatingChatButton from "@/components/ui/FloatingChatButton";
 import { ChallengeRecommendationsDisplay } from "@/components/ChallengeRecommendationsDisplay";
 import QuestionAfterChallengeModal from "@/components/ui/QuestionAfterChallengeModal";
 import PreAnswerFeedbackModal from "@/components/ui/PreAnswerFeedbackModal";
+import { getAnswersFeedback, type FailedQuestion } from "@/services/answers-feedback.service";
 import FloatingChallengeAnswers from "@/components/ui/FloatingChallengeAnswers";
 import AnswersModal from "@/components/AnswersModal";
 import { ResumenIAanswers } from "@/components/ResumenIAanswers";
@@ -109,6 +110,7 @@ export default function AdventurePlayerPage() {
     isCorrect: boolean;
     resume: (() => void) | null;
   }>({ show: false, isCorrect: false, resume: null });
+  const [feedbackText, setFeedbackText] = useState<string | null>(null);
   // === ESTADOS COMENTADOS (FUNCIONALIDADES DESHABILITADAS) ===
   // const [showRecommendationsModal, setShowRecommendationsModal] = useState(false)
   // const [currentAttemptId, setCurrentAttemptId] = useState<string | null>(null)
@@ -1569,11 +1571,42 @@ export default function AdventurePlayerPage() {
 
     // Si el reto fue fallido, mostrar feedback antes del modal de recompensa
     if (adjustedReward === 0) {
+      setFeedbackText(null); // estado de carga
       setPreAnswerModal({
         show: true,
         isCorrect: false,
         resume: () => setShowChallengeCompletedModal(true),
       });
+      // Construir lista de preguntas fallidas para enviar a la edge function
+      const failedQuestions: FailedQuestion[] = results.answers
+        .filter((a) => !a.isCorrect)
+        .map((a, index) => {
+          const question = a.questionId
+            ? currentQuestions.find((q) => q.id === a.questionId)
+            : currentQuestions[index];
+          const correctOption = question?.answer_options?.find(
+            (o) => o.is_correct
+          );
+          return {
+            question_text: question?.question ?? "",
+            user_answer: a.answerText ?? a.text ?? "",
+            correct_answer: correctOption?.option_text ?? "",
+          };
+        });
+
+      // Lanzar el fetch en paralelo — cuando llega, el modal ya está abierto
+      getAnswersFeedback(
+        currentChallenge.id,
+        results.mechanicType,
+        failedQuestions,
+        results.totalQuestions || results.answers.length
+      )
+        .then((text) => setFeedbackText(text))
+        .catch(() =>
+          setFeedbackText(
+            "No se pudo cargar el resumen en este momento. ¡Sigue practicando!"
+          )
+        );
     } else {
       setShowChallengeCompletedModal(true);
     }
@@ -1606,6 +1639,7 @@ export default function AdventurePlayerPage() {
   const handlePreAnswerClose = () => {
     const resume = preAnswerModal.resume;
     setPreAnswerModal({ show: false, isCorrect: false, resume: null });
+    setFeedbackText(null);
     resume?.();
   };
 
@@ -2350,7 +2384,7 @@ export default function AdventurePlayerPage() {
           ======================================== */}
       <PreAnswerFeedbackModal
         show={preAnswerModal.show}
-        isCorrect={preAnswerModal.isCorrect}
+        feedbackText={feedbackText}
         onClose={handlePreAnswerClose}
       />
 
