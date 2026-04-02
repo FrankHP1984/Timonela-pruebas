@@ -330,7 +330,9 @@ export default function PointAndClickMechanic({
       setTimeLeft(config.time_limit);
     }
     if (onProgress) onProgress(10);
-    onMultimediaModalOpen?.();
+    if ((multimediaResources?.length ?? 0) > 0) {
+      onMultimediaModalOpen?.();
+    }
   };
 
   const endGame = useCallback(

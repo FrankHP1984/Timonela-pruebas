@@ -111,6 +111,7 @@ export default function AdventurePlayerPage() {
 
   // === ESTADOS DE RECOMPENSAS ===
   const [currentChallengeReward, setCurrentChallengeReward] = useState(0); // Doblones ganados en el reto actual
+  const [currentChallengeWasPassed, setCurrentChallengeWasPassed] = useState(false); // Si el reto fue superado (independiente de la recompensa)
   const [studentDoubloons, setStudentDoubloons] = useState(0); // Total de doblones del estudiante
 
   // ========================================
@@ -253,7 +254,6 @@ export default function AdventurePlayerPage() {
   };
 
   const handleShowMultimediaModal = () => {
-    if (currentMultimediaResources.length === 0) return;
     playSoundEffect("pop-up", 0.6); // Sonido para abrir recursos
     setShowMultimediaModal(true);
   };
@@ -1565,10 +1565,11 @@ export default function AdventurePlayerPage() {
     // === GUARDAR RECOMPENSA PARA EL MODAL ===
     // IMPORTANTE: Usar adjustedReward para mostrar en el modal
     setCurrentChallengeReward(adjustedReward);
+    setCurrentChallengeWasPassed(currentAttemptPassed);
 
     // === MOSTRAR FEEDBACK CUANDO SE FALLA ===
-    // IMPORTANTE: Siempre mostrar feedback cuando se falla, independientemente del número de intentos
-    const shouldShowFeedback = adjustedReward === 0;
+    // Reflection y Pause no otorgan recompensa pero no son fallos — excluirlas
+    const shouldShowFeedback = isNonRewardMechanic ? false : adjustedReward === 0;
 
     if (shouldShowFeedback) {
       // Reto fallido - mostrar modal de feedback con IA
@@ -2114,6 +2115,7 @@ export default function AdventurePlayerPage() {
                     questions={currentQuestions} // Preguntas asociadas al reto
                     multimediaResources={currentMultimediaResources} // Recursos adicionales
                     onComplete={handleMechanicComplete} // Función que se llama al completar
+                    onOpenMultimediaModal={handleShowMultimediaModal} // Abrir multimedia al pulsar "Comenzar"
                     onProgress={() => {
                       // TODO: Función para actualizar progreso interno del reto
                       // Actualmente no implementada
@@ -2367,15 +2369,15 @@ export default function AdventurePlayerPage() {
         title={
           currentChallengeReward > 0
             ? "¡Reto superado!"
-            : session?.challengeAttempts?.[challenges[currentChallengeIndex]?.id]?.firstAttemptPassed
-            ? "¡Reto repetido!"
+            : currentChallengeWasPassed
+            ? "¡Reto completado!"
             : "¡Reto fallido!"
         } // Título dinámico
         description={
           currentChallengeReward > 0
             ? "Tu recompensa por la valentía demostrada en este desafío son"
-            : session?.challengeAttempts?.[challenges[currentChallengeIndex]?.id]?.firstAttemptPassed
-            ? "Ya completaste este reto. Tu recompensa por repetirlo son"
+            : currentChallengeWasPassed
+            ? "Has completado este reto. ¡Sigue adelante!"
             : "¡Buen intento! Sigue practicando para mejorar tus habilidades."
         }
         repeatChallenge={() => {

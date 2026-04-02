@@ -315,7 +315,9 @@ export default function PointAndDragMechanic({
     setGameStarted(true);
     setStartTime(Date.now());
     if (onProgress) onProgress(10);
-    onMultimediaModalOpen?.();
+    if ((multimediaResources?.length ?? 0) > 0) {
+      onMultimediaModalOpen?.();
+    }
   };
 
   const handleSubmit = async () => {
