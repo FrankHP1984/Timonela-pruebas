@@ -46,6 +46,7 @@ export default function PointAndDragMechanic({
   questions,
   onComplete,
   onProgress,
+  onMultimediaModalOpen,
 }: PointAndDragMechanicProps) {
   const [gameStarted, setGameStarted] = useState(false);
   const [startTime, setStartTime] = useState<number>(0);
@@ -314,6 +315,7 @@ export default function PointAndDragMechanic({
     setGameStarted(true);
     setStartTime(Date.now());
     if (onProgress) onProgress(10);
+    onMultimediaModalOpen?.();
   };
 
   const handleSubmit = async () => {

@@ -95,6 +95,7 @@ export default function MechanicRenderer({
             questions={questions.filter(q => q.question_type === 'drag_drop')}
             onComplete={onComplete}
             onProgress={onProgress}
+            onMultimediaModalOpen={onOpenMultimediaModal}
           />
         </Suspense>
       )
@@ -109,6 +110,7 @@ export default function MechanicRenderer({
             questions={questions.filter(q => q.question_type === 'point_click')}
             onComplete={onComplete}
             onProgress={onProgress}
+            onMultimediaModalOpen={onOpenMultimediaModal}
           />
         </Suspense>
       )

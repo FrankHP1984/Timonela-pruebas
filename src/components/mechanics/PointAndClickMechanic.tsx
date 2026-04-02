@@ -52,6 +52,7 @@ export default function PointAndClickMechanic({
   questions,
   onComplete,
   onProgress,
+  onMultimediaModalOpen,
 }: PointAndClickMechanicProps) {
   const [gameStarted, setGameStarted] = useState(false);
   const [gameEnded, setGameEnded] = useState(false);
@@ -329,6 +330,7 @@ export default function PointAndClickMechanic({
       setTimeLeft(config.time_limit);
     }
     if (onProgress) onProgress(10);
+    onMultimediaModalOpen?.();
   };
 
   const endGame = useCallback(

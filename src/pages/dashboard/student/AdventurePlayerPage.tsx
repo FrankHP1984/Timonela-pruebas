@@ -57,6 +57,7 @@ import { MultimediaResourcesModal } from "@/components/MultimediaResourcesModal"
 import FloatingChatButton from "@/components/ui/FloatingChatButton";
 import { ChallengeRecommendationsDisplay } from "@/components/ChallengeRecommendationsDisplay";
 import QuestionAfterChallengeModal from "@/components/ui/QuestionAfterChallengeModal";
+import FeedbackModal from "@/components/ui/FeedbackModal";
 import FloatingChallengeAnswers from "@/components/ui/FloatingChallengeAnswers";
 import AnswersModal from "@/components/AnswersModal";
 import { ResumenIAanswers } from "@/components/ResumenIAanswers";
@@ -103,6 +104,7 @@ export default function AdventurePlayerPage() {
   const [showQuestionModal, setShowQuestionModal] = useState(false);
   const [showChatbox, setShowChatbox] = useState(false); // Modal del chatbox de ayuda
   const [showChallengeAnswers, setShowChallengeAnswers] = useState(false);
+  const [showFeedbackModal, setShowFeedbackModal] = useState(false); // Modal de feedback con IA para retos fallidos
   // === ESTADOS COMENTADOS (FUNCIONALIDADES DESHABILITADAS) ===
   // const [showRecommendationsModal, setShowRecommendationsModal] = useState(false)
   // const [currentAttemptId, setCurrentAttemptId] = useState<string | null>(null)
@@ -251,6 +253,7 @@ export default function AdventurePlayerPage() {
   };
 
   const handleShowMultimediaModal = () => {
+    if (currentMultimediaResources.length === 0) return;
     playSoundEffect("pop-up", 0.6); // Sonido para abrir recursos
     setShowMultimediaModal(true);
   };
@@ -443,7 +446,7 @@ export default function AdventurePlayerPage() {
       // Verificar si el reto actual tiene botón "Comenzar Actividad"
       const currentChallenge = challenges[currentChallengeIndex];
       const mechanicType = currentChallenge?.mechanic_type?.name;
-      const hasStartButton = mechanicType === "point_and_drag" || mechanicType === "point_and_click";
+      const hasStartButton = mechanicType === "point_and_drag" || mechanicType === "point_and_click" || mechanicType === "point_click";
 
       if (
         flowState === "challenge" &&
@@ -1480,7 +1483,10 @@ export default function AdventurePlayerPage() {
     // - Ya pasó antes, repite: 25% de doblones (redondeado arriba)
     // - Falla (cualquier intento): 0 doblones
 
-    const baseReward = currentChallenge.reward_amount || 0;
+    // IMPORTANTE: Reflection y Pause NO otorgan doblones
+    const mechanicType = currentChallenge.mechanic_type?.name;
+    const isNonRewardMechanic = mechanicType === "reflection" || mechanicType === "pause";
+    const baseReward = isNonRewardMechanic ? 0 : (currentChallenge.reward_amount || 0);
     const currentAttemptPassed = results.score >= 1.0; // Reto superado si score es 100%
     
     // === DEBUG: Estado ANTES de calcular recompensa ===
@@ -1559,7 +1565,18 @@ export default function AdventurePlayerPage() {
     // === GUARDAR RECOMPENSA PARA EL MODAL ===
     // IMPORTANTE: Usar adjustedReward para mostrar en el modal
     setCurrentChallengeReward(adjustedReward);
-    setShowChallengeCompletedModal(true); // Mostrar modal de reto completado
+
+    // === MOSTRAR FEEDBACK CUANDO SE FALLA ===
+    // IMPORTANTE: Siempre mostrar feedback cuando se falla, independientemente del número de intentos
+    const shouldShowFeedback = adjustedReward === 0;
+
+    if (shouldShowFeedback) {
+      // Reto fallido - mostrar modal de feedback con IA
+      setShowFeedbackModal(true);
+    } else {
+      // Reto exitoso o repetido - ir directo a modal de completado
+      setShowChallengeCompletedModal(true);
+    }
 
     // === EFECTOS DE SONIDO SEGÚN EL RESULTADO ===
     if (adjustedReward > 0) {
@@ -1585,6 +1602,14 @@ export default function AdventurePlayerPage() {
   // FUNCIÓN: RECOGER RECOMPENSA
   // ========================================
   // Se ejecuta cuando el usuario hace click en "Recoger" en el modal de reto completado
+
+  const handleFeedbackModalClose = () => {
+    setShowFeedbackModal(false);
+    // Delay de 400ms para esperar animación de cierre
+    setTimeout(() => {
+      setShowChallengeCompletedModal(true);
+    }, 400);
+  };
 
   const handleCollectReward = () => {
     console.log("💰 handleCollectReward called");
@@ -2321,6 +2346,15 @@ export default function AdventurePlayerPage() {
           </div>
         </DialogContent>
       </Dialog>
+
+      {/* ========================================
+          MODAL: FEEDBACK CON IA (RETOS FALLIDOS)
+          ======================================== */}
+      {/* Modal que aparece cuando se falla un reto por primera vez */}
+      <FeedbackModal
+        show={showFeedbackModal}
+        onClose={handleFeedbackModalClose}
+      />
 
       {/* ========================================
           MODAL 3: RETO COMPLETADO
