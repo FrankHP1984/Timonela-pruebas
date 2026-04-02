@@ -440,11 +440,18 @@ export default function AdventurePlayerPage() {
     }
 
     const timeoutId = window.setTimeout(() => {
+      // Verificar si el reto actual tiene botón "Comenzar Actividad"
+      const currentChallenge = challenges[currentChallengeIndex];
+      const mechanicType = currentChallenge?.mechanic_type?.name;
+      const hasStartButton = mechanicType === "point_and_drag" || mechanicType === "point_and_click";
+
       if (
         flowState === "challenge" &&
         !showScene &&
         !showMultimediaModal &&
-        currentMultimediaResources.length > 0
+        currentMultimediaResources.length > 0 &&
+        currentChallengeIndex !== 5 && // IMPORTANTE: Excluir reto 6 - tiene su propia lógica en ResumenIAanswers
+        !hasStartButton // IMPORTANTE: Excluir Point and Drag/Click - multimedia se abre al pulsar "Comenzar"
       ) {
         handleShowMultimediaModal();
       }
@@ -458,6 +465,8 @@ export default function AdventurePlayerPage() {
     showScene,
     showMultimediaModal,
     currentMultimediaResources.length,
+    currentChallengeIndex,
+    challenges,
     handleShowMultimediaModal,
   ]);
 
@@ -1465,11 +1474,11 @@ export default function AdventurePlayerPage() {
     // ========================================
     // CALCULAR RECOMPENSA AJUSTADA SEGÚN INTENTOS PREVIOS
     // ========================================
-    // Sistema de penalización por reintentos:
+    // Sistema de recompensas por intentos:
     // - Primer intento exitoso: 100% de doblones
     // - Falló antes, ahora pasa: 50% de doblones (redondeado arriba)
-    // - Ya pasó antes: 0 doblones
-    // - Sigue fallando: 0 doblones
+    // - Ya pasó antes, repite: 25% de doblones (redondeado arriba)
+    // - Falla (cualquier intento): 0 doblones
 
     const baseReward = currentChallenge.reward_amount || 0;
     const currentAttemptPassed = results.score >= 1.0; // Reto superado si score es 100%
@@ -2322,11 +2331,17 @@ export default function AdventurePlayerPage() {
         rewardAmount={currentChallengeReward} // Cantidad de doblones ganados
         onCollect={handleCollectReward} // Función que se ejecuta al hacer click en "Recoger"
         title={
-          currentChallengeReward > 0 ? "¡Reto superado!" : "¡Reto fallido!"
+          currentChallengeReward > 0
+            ? "¡Reto superado!"
+            : session?.challengeAttempts?.[challenges[currentChallengeIndex]?.id]?.firstAttemptPassed
+            ? "¡Reto repetido!"
+            : "¡Reto fallido!"
         } // Título dinámico
         description={
           currentChallengeReward > 0
             ? "Tu recompensa por la valentía demostrada en este desafío son"
+            : session?.challengeAttempts?.[challenges[currentChallengeIndex]?.id]?.firstAttemptPassed
+            ? "Ya completaste este reto. Tu recompensa por repetirlo son"
             : "¡Buen intento! Sigue practicando para mejorar tus habilidades."
         }
         repeatChallenge={() => {

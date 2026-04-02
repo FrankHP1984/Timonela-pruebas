@@ -385,14 +385,20 @@ export function useAdventureSession(studentId: string, adventureId: string) {
     // Primer intento
     if (!attemptInfo) {
       const reward = currentAttemptPassed ? baseReward : 0
-      console.log(`   ✅ PRIMER INTENTO → reward = ${reward}`)
+      console.log(`   ✅ PRIMER INTENTO → reward = ${reward} (100%)`)
       return reward
     }
 
-    // Ya pasó el reto antes → 0 doblones
+    // Ya pasó el reto antes → 25% redondeado arriba
     if (attemptInfo.firstAttemptPassed) {
-      console.log(`   ❌ YA PASÓ ANTES → reward = 0`)
-      return 0
+      if (currentAttemptPassed) {
+        const quarterReward = Math.ceil(baseReward * 0.25)
+        console.log(`   🔄 YA PASÓ ANTES, REPITE → reward = ${quarterReward} (25% of ${baseReward})`)
+        return quarterReward
+      } else {
+        console.log(`   ❌ YA PASÓ ANTES, AHORA FALLA → reward = 0`)
+        return 0
+      }
     }
 
     // Falló antes, ahora pasa → 50% redondeado arriba
