@@ -44,6 +44,7 @@ interface DropTarget {
 export default function PointAndDragMechanic({
   challenge,
   questions,
+  multimediaResources,
   onComplete,
   onProgress,
   onMultimediaModalOpen,
@@ -312,10 +313,16 @@ export default function PointAndDragMechanic({
   }, [dragItems, gameStarted, isSubmitting]);
 
   const startGame = () => {
+    console.log('[DRAG] startGame. Recursos:', multimediaResources?.length, '| callback definido:', !!onMultimediaModalOpen);
     setGameStarted(true);
     setStartTime(Date.now());
     if (onProgress) onProgress(10);
-    onMultimediaModalOpen?.();
+    if ((multimediaResources?.length ?? 0) > 0) {
+      console.log('[DRAG] Llamando onMultimediaModalOpen...');
+      onMultimediaModalOpen?.();
+    } else {
+      console.log('[DRAG] Sin recursos, no se abre multimedia.');
+    }
   };
 
   const handleSubmit = async () => {

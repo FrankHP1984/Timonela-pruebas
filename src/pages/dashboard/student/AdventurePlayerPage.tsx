@@ -23,6 +23,7 @@ import { useSoundContext } from "@/contexts/SoundContext";
 import { gameContentService } from "@/services/game-content.service";
 import { CenterManagementService } from "@/services/center-management.service";
 import { SupabaseStorageService } from "@/lib/supabase/storage";
+import { supabase } from "@/lib/supabase/client";
 
 // === TIPOS Y INTERFACES ===
 import {
@@ -105,12 +106,15 @@ export default function AdventurePlayerPage() {
   const [showChatbox, setShowChatbox] = useState(false); // Modal del chatbox de ayuda
   const [showChallengeAnswers, setShowChallengeAnswers] = useState(false);
   const [showFeedbackModal, setShowFeedbackModal] = useState(false); // Modal de feedback con IA para retos fallidos
+  const [feedbackLoading, setFeedbackLoading] = useState(false);
+  const [feedbackText, setFeedbackText] = useState<string | null>(null);
   // === ESTADOS COMENTADOS (FUNCIONALIDADES DESHABILITADAS) ===
   // const [showRecommendationsModal, setShowRecommendationsModal] = useState(false)
   // const [currentAttemptId, setCurrentAttemptId] = useState<string | null>(null)
 
   // === ESTADOS DE RECOMPENSAS ===
   const [currentChallengeReward, setCurrentChallengeReward] = useState(0); // Doblones ganados en el reto actual
+  const [currentChallengeWasPassed, setCurrentChallengeWasPassed] = useState(false); // Si el reto fue superado (independiente de la recompensa)
   const [studentDoubloons, setStudentDoubloons] = useState(0); // Total de doblones del estudiante
 
   // ========================================
@@ -253,7 +257,7 @@ export default function AdventurePlayerPage() {
   };
 
   const handleShowMultimediaModal = () => {
-    if (currentMultimediaResources.length === 0) return;
+    console.log('[MULTIMEDIA] handleShowMultimediaModal llamado. Recursos:', currentMultimediaResources.length);
     playSoundEffect("pop-up", 0.6); // Sonido para abrir recursos
     setShowMultimediaModal(true);
   };
@@ -1565,14 +1569,61 @@ export default function AdventurePlayerPage() {
     // === GUARDAR RECOMPENSA PARA EL MODAL ===
     // IMPORTANTE: Usar adjustedReward para mostrar en el modal
     setCurrentChallengeReward(adjustedReward);
+    setCurrentChallengeWasPassed(currentAttemptPassed);
 
     // === MOSTRAR FEEDBACK CUANDO SE FALLA ===
-    // IMPORTANTE: Siempre mostrar feedback cuando se falla, independientemente del número de intentos
-    const shouldShowFeedback = adjustedReward === 0;
+    // Reflection y Pause no otorgan recompensa pero no son fallos — excluirlas
+    const shouldShowFeedback = isNonRewardMechanic ? false : adjustedReward === 0;
 
     if (shouldShowFeedback) {
       // Reto fallido - mostrar modal de feedback con IA
+      setFeedbackLoading(true);
+      setFeedbackText(null);
       setShowFeedbackModal(true);
+
+      // Construir lista de preguntas fallidas para la edge function
+      const failedQuestions = results.answers
+        .filter((a) => !a.isCorrect)
+        .map((a) => {
+          const q = currentQuestions.find((q) => q.id === a.questionId);
+          return {
+            question_text: q?.question ?? "",
+            user_answer: a.answerText ?? "",
+            correct_answer: "",
+          };
+        });
+
+      const feedbackTimeout = new Promise<{ data: null; error: Error }>(
+        (resolve) =>
+          setTimeout(
+            () => resolve({ data: null, error: new Error("timeout") }),
+            5000
+          )
+      );
+
+      Promise.race([
+        supabase.functions.invoke("feedback-respuesta-fallida", {
+          body: {
+            challenge_id: currentChallenge.id,
+            mechanic_type: results.mechanicType,
+            failed_questions:
+              failedQuestions.length > 0
+                ? failedQuestions
+                : [{ question_text: "", user_answer: "", correct_answer: "" }],
+            total_questions: results.totalQuestions,
+          },
+        }),
+        feedbackTimeout,
+      ]).then(({ data, error }) => {
+        setFeedbackLoading(false);
+        if (!error && data?.feedback) {
+          setFeedbackText(data.feedback);
+        } else {
+          setFeedbackText(
+            "¡Buen intento! Sigue practicando para mejorar. ¡Tú puedes!"
+          );
+        }
+      });
     } else {
       // Reto exitoso o repetido - ir directo a modal de completado
       setShowChallengeCompletedModal(true);
@@ -1605,6 +1656,8 @@ export default function AdventurePlayerPage() {
 
   const handleFeedbackModalClose = () => {
     setShowFeedbackModal(false);
+    setFeedbackText(null);
+    setFeedbackLoading(false);
     // Delay de 400ms para esperar animación de cierre
     setTimeout(() => {
       setShowChallengeCompletedModal(true);
@@ -2114,6 +2167,7 @@ export default function AdventurePlayerPage() {
                     questions={currentQuestions} // Preguntas asociadas al reto
                     multimediaResources={currentMultimediaResources} // Recursos adicionales
                     onComplete={handleMechanicComplete} // Función que se llama al completar
+                    onOpenMultimediaModal={handleShowMultimediaModal} // Abrir multimedia al pulsar "Comenzar"
                     onProgress={() => {
                       // TODO: Función para actualizar progreso interno del reto
                       // Actualmente no implementada
@@ -2354,6 +2408,8 @@ export default function AdventurePlayerPage() {
       <FeedbackModal
         show={showFeedbackModal}
         onClose={handleFeedbackModalClose}
+        isLoading={feedbackLoading}
+        feedback={feedbackText}
       />
 
       {/* ========================================
@@ -2367,15 +2423,15 @@ export default function AdventurePlayerPage() {
         title={
           currentChallengeReward > 0
             ? "¡Reto superado!"
-            : session?.challengeAttempts?.[challenges[currentChallengeIndex]?.id]?.firstAttemptPassed
-            ? "¡Reto repetido!"
+            : currentChallengeWasPassed
+            ? "¡Reto completado!"
             : "¡Reto fallido!"
         } // Título dinámico
         description={
           currentChallengeReward > 0
             ? "Tu recompensa por la valentía demostrada en este desafío son"
-            : session?.challengeAttempts?.[challenges[currentChallengeIndex]?.id]?.firstAttemptPassed
-            ? "Ya completaste este reto. Tu recompensa por repetirlo son"
+            : currentChallengeWasPassed
+            ? "Has completado este reto. ¡Sigue adelante!"
             : "¡Buen intento! Sigue practicando para mejorar tus habilidades."
         }
         repeatChallenge={() => {

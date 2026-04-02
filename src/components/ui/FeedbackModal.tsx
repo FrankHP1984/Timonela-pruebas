@@ -5,9 +5,11 @@ import { SoundButton } from "./SoundButton";
 interface FeedbackModalProps {
   show: boolean;
   onClose: () => void;
+  isLoading: boolean;
+  feedback: string | null;
 }
 
-const FeedbackModal: React.FC<FeedbackModalProps> = ({ show, onClose }) => {
+const FeedbackModal: React.FC<FeedbackModalProps> = ({ show, onClose, isLoading, feedback }) => {
   return (
     <Dialog open={show} onOpenChange={() => {}}>
       <DialogContent className="sm:max-w-md">
@@ -22,22 +24,33 @@ const FeedbackModal: React.FC<FeedbackModalProps> = ({ show, onClose }) => {
             </h2>
           </div>
 
-          {/* Contenido placeholder */}
-          <div className="text-center">
-            <p className="text-gray-600 font-timonela-title font-bold text-lg">
-              Aquí aparecerán las pistas generadas por IA
-            </p>
+          {/* Contenido */}
+          <div className="text-center min-h-[60px] flex items-center justify-center">
+            {isLoading ? (
+              <div className="flex flex-col items-center gap-3">
+                <div className="w-8 h-8 border-4 border-white border-t-transparent rounded-full animate-spin" />
+                <p className="text-white font-timonela-title font-bold text-base">
+                  Generando pistas...
+                </p>
+              </div>
+            ) : (
+              <p className="text-white font-timonela-title font-bold text-lg leading-snug">
+                {feedback ?? "¡Buen intento! Sigue practicando para mejorar. ¡Tú puedes!"}
+              </p>
+            )}
           </div>
 
           {/* Botón para continuar */}
-          <SoundButton
-            onClick={onClose}
-            variant="default"
-            soundType="primary"
-            soundVolume={0.8}
-          >
-            Entendido
-          </SoundButton>
+          {!isLoading && (
+            <SoundButton
+              onClick={onClose}
+              variant="default"
+              soundType="primary"
+              soundVolume={0.8}
+            >
+              Entendido
+            </SoundButton>
+          )}
         </div>
       </DialogContent>
     </Dialog>

@@ -50,6 +50,7 @@ interface ParticleEffect {
 export default function PointAndClickMechanic({
   challenge,
   questions,
+  multimediaResources,
   onComplete,
   onProgress,
   onMultimediaModalOpen,
@@ -330,7 +331,13 @@ export default function PointAndClickMechanic({
       setTimeLeft(config.time_limit);
     }
     if (onProgress) onProgress(10);
-    onMultimediaModalOpen?.();
+    console.log('[CLICK] startGame. Recursos:', multimediaResources?.length, '| callback definido:', !!onMultimediaModalOpen);
+    if ((multimediaResources?.length ?? 0) > 0) {
+      console.log('[CLICK] Llamando onMultimediaModalOpen...');
+      onMultimediaModalOpen?.();
+    } else {
+      console.log('[CLICK] Sin recursos, no se abre multimedia.');
+    }
   };
 
   const endGame = useCallback(

@@ -93,6 +93,7 @@ export default function MechanicRenderer({
           <PointAndDragMechanic
             challenge={challenge}
             questions={questions.filter(q => q.question_type === 'drag_drop')}
+            multimediaResources={multimediaResources}
             onComplete={onComplete}
             onProgress={onProgress}
             onMultimediaModalOpen={onOpenMultimediaModal}
@@ -108,6 +109,7 @@ export default function MechanicRenderer({
           <PointAndClickMechanic
             challenge={challenge}
             questions={questions.filter(q => q.question_type === 'point_click')}
+            multimediaResources={multimediaResources}
             onComplete={onComplete}
             onProgress={onProgress}
             onMultimediaModalOpen={onOpenMultimediaModal}
