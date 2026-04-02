@@ -254,6 +254,7 @@ export default function AdventurePlayerPage() {
   };
 
   const handleShowMultimediaModal = () => {
+    console.log('[MULTIMEDIA] handleShowMultimediaModal llamado. Recursos:', currentMultimediaResources.length);
     playSoundEffect("pop-up", 0.6); // Sonido para abrir recursos
     setShowMultimediaModal(true);
   };
