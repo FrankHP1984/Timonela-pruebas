@@ -23,6 +23,7 @@ import { useSoundContext } from "@/contexts/SoundContext";
 import { gameContentService } from "@/services/game-content.service";
 import { CenterManagementService } from "@/services/center-management.service";
 import { SupabaseStorageService } from "@/lib/supabase/storage";
+import { supabase } from "@/lib/supabase/client";
 
 // === TIPOS Y INTERFACES ===
 import {
@@ -105,6 +106,8 @@ export default function AdventurePlayerPage() {
   const [showChatbox, setShowChatbox] = useState(false); // Modal del chatbox de ayuda
   const [showChallengeAnswers, setShowChallengeAnswers] = useState(false);
   const [showFeedbackModal, setShowFeedbackModal] = useState(false); // Modal de feedback con IA para retos fallidos
+  const [feedbackLoading, setFeedbackLoading] = useState(false);
+  const [feedbackText, setFeedbackText] = useState<string | null>(null);
   // === ESTADOS COMENTADOS (FUNCIONALIDADES DESHABILITADAS) ===
   // const [showRecommendationsModal, setShowRecommendationsModal] = useState(false)
   // const [currentAttemptId, setCurrentAttemptId] = useState<string | null>(null)
@@ -1574,7 +1577,53 @@ export default function AdventurePlayerPage() {
 
     if (shouldShowFeedback) {
       // Reto fallido - mostrar modal de feedback con IA
+      setFeedbackLoading(true);
+      setFeedbackText(null);
       setShowFeedbackModal(true);
+
+      // Construir lista de preguntas fallidas para la edge function
+      const failedQuestions = results.answers
+        .filter((a) => !a.isCorrect)
+        .map((a) => {
+          const q = currentQuestions.find((q) => q.id === a.questionId);
+          return {
+            question_text: q?.question ?? "",
+            user_answer: a.answerText ?? "",
+            correct_answer: "",
+          };
+        });
+
+      const feedbackTimeout = new Promise<{ data: null; error: Error }>(
+        (resolve) =>
+          setTimeout(
+            () => resolve({ data: null, error: new Error("timeout") }),
+            5000
+          )
+      );
+
+      Promise.race([
+        supabase.functions.invoke("feedback-respuesta-fallida", {
+          body: {
+            challenge_id: currentChallenge.id,
+            mechanic_type: results.mechanicType,
+            failed_questions:
+              failedQuestions.length > 0
+                ? failedQuestions
+                : [{ question_text: "", user_answer: "", correct_answer: "" }],
+            total_questions: results.totalQuestions,
+          },
+        }),
+        feedbackTimeout,
+      ]).then(({ data, error }) => {
+        setFeedbackLoading(false);
+        if (!error && data?.feedback) {
+          setFeedbackText(data.feedback);
+        } else {
+          setFeedbackText(
+            "¡Buen intento! Sigue practicando para mejorar. ¡Tú puedes!"
+          );
+        }
+      });
     } else {
       // Reto exitoso o repetido - ir directo a modal de completado
       setShowChallengeCompletedModal(true);
@@ -1607,6 +1656,8 @@ export default function AdventurePlayerPage() {
 
   const handleFeedbackModalClose = () => {
     setShowFeedbackModal(false);
+    setFeedbackText(null);
+    setFeedbackLoading(false);
     // Delay de 400ms para esperar animación de cierre
     setTimeout(() => {
       setShowChallengeCompletedModal(true);
@@ -2357,6 +2408,8 @@ export default function AdventurePlayerPage() {
       <FeedbackModal
         show={showFeedbackModal}
         onClose={handleFeedbackModalClose}
+        isLoading={feedbackLoading}
+        feedback={feedbackText}
       />
 
       {/* ========================================
