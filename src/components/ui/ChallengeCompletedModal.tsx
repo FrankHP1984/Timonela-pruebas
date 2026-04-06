@@ -9,6 +9,7 @@ interface ChallengeCompletedModalProps {
   repeatChallenge: () => void;
   title?: string;
   description?: string;
+  mechanicType?: string;
 }
 
 const ChallengeCompletedModal: React.FC<ChallengeCompletedModalProps> = ({
@@ -18,7 +19,9 @@ const ChallengeCompletedModal: React.FC<ChallengeCompletedModalProps> = ({
   repeatChallenge,
   title = "¡Reto superado!",
   description = "Tu recompensa por la valentía demostrada en este desafío son",
+  mechanicType,
 }) => {
+  const isReflectionOrPause = mechanicType === "reflection" || mechanicType === "pause";
   return (
     <Dialog open={show} onOpenChange={() => {}}>
       <DialogContent className="sm:max-w-md">
@@ -58,7 +61,7 @@ const ChallengeCompletedModal: React.FC<ChallengeCompletedModalProps> = ({
                 </div>
               ) : (
                 <div className="w-20 h-20 bg-gray-200 rounded-full flex items-center justify-center">
-                  <span className="text-4xl">😔</span>
+                  <span className="text-4xl">{isReflectionOrPause ? "💪" : "😔"}</span>
                 </div>
               )}
             </div>

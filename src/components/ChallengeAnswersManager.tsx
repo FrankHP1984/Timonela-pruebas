@@ -15,6 +15,17 @@ import { toast } from "sonner";
 import { gameContentService } from "@/services/game-content.service";
 import { type ChallengeAnswer } from "@/types/game-content";
 
+const CREW_PSEUDONYMS = [
+  "Capitán",
+  "Contramaestre",
+  "Timonel",
+  "Vigía",
+  "Cartógrafo",
+  "Maquinista",
+  "Guardiamarina",
+  "Grumete"
+];
+
 interface ChallengeAnswersManagerProps {
   challengeId: string;
   onVerified: (value: number) => void;
@@ -24,8 +35,8 @@ export const ChallengeAnswersManager: React.FC<
   ChallengeAnswersManagerProps
 > = ({ challengeId, onVerified }) => {
   const [answers, setAnswers] = useState<ChallengeAnswer[]>([]);
-
   const [loading, setLoading] = useState(false);
+  const [shuffledPseudonyms, setShuffledPseudonyms] = useState<string[]>([]);
 
   const loadAnswers = async () => {
     setLoading(true);
@@ -46,6 +57,11 @@ export const ChallengeAnswersManager: React.FC<
 
   useEffect(() => {
     loadAnswers();
+    // Aleatorizar pseudónimos al cargar
+    if (shuffledPseudonyms.length === 0) {
+      const shuffled = [...CREW_PSEUDONYMS].sort(() => Math.random() - 0.5);
+      setShuffledPseudonyms(shuffled);
+    }
   }, [challengeId]);
 
   useEffect(() => {
@@ -117,21 +133,25 @@ export const ChallengeAnswersManager: React.FC<
                 </TableCell>
               </TableRow>
             ) : (
-              answers.map((answer) => (
-                <TableRow key={answer.id}>
-                  <TableCell className="font-medium max-w-xs">
-                    <div className="truncate" title={answer.answer}>
-                      {answer.answer}
-                    </div>
-                  </TableCell>
-                  <TableCell>{answer.student.username}</TableCell>
-                  <TableCell>
-                    {answer.verified ? (
-                      <Badge>SI</Badge>
-                    ) : (
-                      <Badge variant="destructive">NO</Badge>
-                    )}
-                  </TableCell>
+              answers.map((answer, index) => {
+                const pseudonym = shuffledPseudonyms.length > 0 
+                  ? shuffledPseudonyms[index % shuffledPseudonyms.length]
+                  : CREW_PSEUDONYMS[index % CREW_PSEUDONYMS.length];
+                return (
+                  <TableRow key={answer.id}>
+                    <TableCell className="font-medium max-w-xs">
+                      <div className="truncate" title={answer.answer}>
+                        {answer.answer}
+                      </div>
+                    </TableCell>
+                    <TableCell>{pseudonym}</TableCell>
+                    <TableCell>
+                      {answer.verified ? (
+                        <Badge>SI</Badge>
+                      ) : (
+                        <Badge variant="destructive">NO</Badge>
+                      )}
+                    </TableCell>
 
                   <TableCell className="text-right">
                     <div className="flex justify-end gap-2">
@@ -157,7 +177,8 @@ export const ChallengeAnswersManager: React.FC<
                     </div>
                   </TableCell>
                 </TableRow>
-              ))
+                );
+              })
             )}
           </TableBody>
         </Table>

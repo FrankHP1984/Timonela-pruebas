@@ -2420,6 +2420,7 @@ export default function AdventurePlayerPage() {
         show={showChallengeCompletedModal} // Estado que controla si se muestra
         rewardAmount={currentChallengeReward} // Cantidad de doblones ganados
         onCollect={handleCollectReward} // Función que se ejecuta al hacer click en "Recoger"
+        mechanicType={currentChallenge?.mechanic_type?.name} // Tipo de mecánica para mostrar emoji correcto
         title={
           currentChallengeReward > 0
             ? "¡Reto superado!"
