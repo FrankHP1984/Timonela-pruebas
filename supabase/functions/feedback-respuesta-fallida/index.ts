@@ -16,17 +16,31 @@ interface FeedbackRequest {
   total_questions: number;
 }
 
+// Dominios permitidos para CORS
+const ALLOWED_ORIGINS = [
+  'https://timonela.app',
+  'https://www.timonela.app',
+  'http://localhost:5173',
+  'http://localhost:3000'
+];
+
+function getCorsHeaders(origin: string | null): HeadersInit {
+  const allowedOrigin = origin && ALLOWED_ORIGINS.includes(origin) ? origin : ALLOWED_ORIGINS[0];
+  return {
+    'Access-Control-Allow-Origin': allowedOrigin,
+    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type'
+  };
+}
+
 Deno.serve(async (req) => {
+  const origin = req.headers.get('origin');
+  const corsHeaders = getCorsHeaders(origin);
+  
   try {
     // Manejo de CORS
     if (req.method === 'OPTIONS') {
-      return new Response(null, {
-        headers: {
-          'Access-Control-Allow-Origin': '*',
-          'Access-Control-Allow-Methods': 'POST, OPTIONS',
-          'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type'
-        }
-      });
+      return new Response(null, { headers: corsHeaders });
     }
 
     if (req.method !== 'POST') {
@@ -36,7 +50,7 @@ Deno.serve(async (req) => {
         status: 405,
         headers: {
           'Content-Type': 'application/json',
-          'Access-Control-Allow-Origin': '*'
+          ...corsHeaders
         }
       });
     }
@@ -50,7 +64,7 @@ Deno.serve(async (req) => {
         status: 400,
         headers: {
           'Content-Type': 'application/json',
-          'Access-Control-Allow-Origin': '*'
+          ...corsHeaders
         }
       });
     }
@@ -68,7 +82,7 @@ Deno.serve(async (req) => {
         status: 200,
         headers: {
           'Content-Type': 'application/json',
-          'Access-Control-Allow-Origin': '*'
+          ...corsHeaders
         }
       });
     }
@@ -117,7 +131,7 @@ Deno.serve(async (req) => {
               content: prompt
             }
           ],
-          max_tokens: 80,
+          max_tokens: 120,
           temperature: 0.7
         }),
         signal: controller.signal
@@ -133,8 +147,12 @@ Deno.serve(async (req) => {
       const data = await response.json();
       let feedback = data.choices?.[0]?.message?.content?.trim() || '';
 
-      if (feedback.length > 150) {
-        feedback = feedback.substring(0, 147) + '...';
+      // Truncar inteligentemente en el último espacio antes del límite
+      if (feedback.length > 190) {
+        const truncated = feedback.substring(0, 187);
+        const lastSpace = truncated.lastIndexOf(' ');
+        // Solo truncar en espacio si está después de la mitad del límite
+        feedback = (lastSpace > 95 ? truncated.substring(0, lastSpace) : truncated) + '...';
       }
 
       console.log('AI feedback generated successfully');
@@ -147,7 +165,7 @@ Deno.serve(async (req) => {
         status: 200,
         headers: {
           'Content-Type': 'application/json',
-          'Access-Control-Allow-Origin': '*'
+          ...corsHeaders
         }
       });
 
@@ -157,12 +175,12 @@ Deno.serve(async (req) => {
       return new Response(JSON.stringify({
         feedback: getFallbackMessage(mechanic_type),
         source: 'fallback',
-        error: aiError.message
+        error: (aiError as Error).message
       }), {
         status: 200,
         headers: {
           'Content-Type': 'application/json',
-          'Access-Control-Allow-Origin': '*'
+          ...corsHeaders
         }
       });
     }
@@ -171,12 +189,12 @@ Deno.serve(async (req) => {
     console.error('Server error:', error);
     return new Response(JSON.stringify({
       error: 'Internal server error',
-      details: error.message
+      details: (error as Error).message
     }), {
       status: 500,
       headers: {
         'Content-Type': 'application/json',
-        'Access-Control-Allow-Origin': '*'
+        ...corsHeaders
       }
     });
   }
@@ -186,21 +204,21 @@ function buildPrompt(mechanicType: string, failedQuestions: FailedQuestion[], fa
   let questionsDetail = '';
 
   if (failedQuestions.length > 0 && failedQuestions[0].question_text) {
-    questionsDetail = '\n\nPreguntas en las que falló:\n';
+    questionsDetail = '\n\nPreguntas en las que fallaste:\n';
     failedQuestions.slice(0, 3).forEach((q, i) => {
       questionsDetail += `${i + 1}. "${q.question_text}"\n`;
     });
   }
 
   const intro = failedCount === 1
-    ? `El alumno falló 1 de ${totalQuestions} preguntas.`
-    : `El alumno falló ${failedCount} de ${totalQuestions} preguntas.`;
+    ? `Fallaste 1 de ${totalQuestions} preguntas.`
+    : `Fallaste ${failedCount} de ${totalQuestions} preguntas.`;
 
   const instruction = failedCount === 1
-    ? `Escribe UNA frase corta (máximo 150 caracteres) que, sin dar la respuesta, le dé una pista útil basada en el enunciado de esa pregunta. Sé alentador. Solo la frase.`
-    : `Escribe DOS frases cortas (máximo 200 caracteres en total): la primera mencionando que falló ${failedCount} preguntas, la segunda dando una pista útil basada en los enunciados. Sé alentador. Solo las frases.`;
+    ? `Escribe UNA frase corta (máximo 190 caracteres) hablando directamente al alumno (usando "tú"), que sin dar la respuesta, le dé una pista útil basada en el enunciado de esa pregunta. Sé alentador. Solo la frase.`
+    : `Escribe entre 3 y 4 frases cortas (máximo 240 caracteres en total) hablando directamente al alumno (usando "tú"): menciona que falló ${failedCount} preguntas y da pistas útiles basadas en los enunciados. Sé alentador y específico.`;
 
-  return `Eres tutor educativo para niños. ${intro}${questionsDetail}
+  return `Eres tutor educativo para niños. Habla directamente al alumno usando "tú". ${intro}${questionsDetail}
 
 ${instruction}`;
 }

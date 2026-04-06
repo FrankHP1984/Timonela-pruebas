@@ -116,7 +116,7 @@ Deno.serve(async (req) => {
     });
 
     prompt +=
-      "Con base en las respuestas seleccionadas anteriormente, redacta un resumen de opiniones en un solo texto coherente de aproximadamente 600 palabras. Escribe desde una perspectiva pedagógica, resaltando las ideas principales y las lecciones aprendidas presentes en esas opiniones. Utiliza un lenguaje cercano y apropiado para lectores de 12 a 18 años, asegurándote de que el texto sea fácil de entender y tenga un tono positivo y motivador. No uses lenguaje ofensivo ni palabras malsonantes. El objetivo del resumen es que quien lo lea pueda reflexionar sobre el tema tratado (por ejemplo, los riesgos de las drogas) y esté preparado para tomar la mejor decisión en el siguiente reto de la aventura";
+      "Con base en estas respuestas, redacta un texto de 250 palabras máximo que hable DIRECTAMENTE al estudiante (usando 'tú'). Haz un resumen incisivo y atractivo que destaque las ideas más importantes y sorprendentes de lo que otros estudiantes han compartido. Usa un lenguaje cercano, directo y motivador para jóvenes de 12-18 años. El texto debe captar la atención desde la primera frase y hacer que el estudiante quiera seguir leyendo. Conecta las ideas de forma natural y termina con una reflexión que prepare al estudiante para tomar una buena decisión en el próximo reto. Sé breve, impactante y auténtico.";
 
     console.log("🔍 DEBUG: Full prompt generated:");
     console.log("================== PROMPT START ==================");
@@ -207,7 +207,7 @@ async function generateAIRecommendations(
           content: prompt,
         },
       ],
-      max_tokens: 500,
+      max_tokens: 300,
       temperature: 0.7,
     }),
   });
