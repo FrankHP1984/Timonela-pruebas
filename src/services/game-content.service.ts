@@ -1672,8 +1672,7 @@ export class GameContentService {
   async getAnswersChallenge(challengeId: string, userId: string) {
     try {
       const result = await this.gameContentRepository.getAnswersChallenge(
-        challengeId,
-        userId
+        challengeId
       );
 
       return { data: result.data, error: result.error };
