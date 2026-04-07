@@ -17,8 +17,7 @@ const FeedbackModal: React.FC<FeedbackModalProps> = ({ show, onClose, isLoading,
           {/* Título */}
           <div className="text-center">
             <h2
-              style={{ WebkitTextStroke: "1px #000" }}
-              className="text-3xl font-bold text-white font-timonela-title [text-shadow:_4px_4px_0px_rgb(0_0_0_/_1.00)]"
+              className="text-3xl font-bold text-black font-timonela-title"
             >
               💡 Pistas para mejorar
             </h2>
@@ -34,7 +33,7 @@ const FeedbackModal: React.FC<FeedbackModalProps> = ({ show, onClose, isLoading,
                 </p>
               </div>
             ) : (
-              <p className="text-white font-timonela-title font-bold text-lg leading-snug">
+              <p className="text-black font-timonela-title font-bold text-lg leading-snug">
                 {feedback ?? "¡Buen intento! Sigue practicando para mejorar. ¡Tú puedes!"}
               </p>
             )}
