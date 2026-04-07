@@ -138,10 +138,6 @@ export class UserAnswersService {
 
   /**
    * Anade la respuesta dada por el alumno para un reto en concreto
-   * Límite: máximo 5 comentarios por usuario por reto
-   * Si tiene <5: inserta nuevo
-   * Si tiene 5+: reemplaza el más antiguo no verificado
-   * Si todos están verificados: descarta silenciosamente
    */
   async saveChallengeAnswers(
     studentId: string,
@@ -149,76 +145,26 @@ export class UserAnswersService {
     answer: string
   ): Promise<RepositoryResult<boolean>> {
     try {
-      // 1. Contar comentarios existentes del usuario para este reto
-      const { count, error: countError } = await supabase
+      const { error } = await supabase
         .from("user_after_challenge_answer")
-        .select("*", { count: "exact", head: true })
-        .eq("student_id", studentId)
-        .eq("challenge_id", challengeId);
-
-      if (countError) {
-        console.error("Error counting challenge answers:", countError);
-        return { error: countError.message };
-      }
-
-      // 2. Si tiene menos de 5 comentarios, insertar normalmente
-      if ((count ?? 0) < 5) {
-        const { error } = await supabase
-          .from("user_after_challenge_answer")
-          .insert({
+        .upsert(
+          {
             student_id: studentId,
             challenge_id: challengeId,
             answer,
             verified: false,
-          });
+          },
+          {
+            onConflict: ["student_id", "challenge_id"],
+          }
+        );
 
-        if (error) {
-          console.error("Error inserting challenge answer:", error);
-          return { error: error.message };
-        }
-
-        return { data: true };
+      if (error) {
+        console.error("Error saving challenge answers:", error);
+        return { error: error.message };
       }
 
-      // 3. Si tiene 5 o más, buscar el más antiguo NO verificado
-      const { data: oldestUnverified, error: findError } = await supabase
-        .from("user_after_challenge_answer")
-        .select("id")
-        .eq("student_id", studentId)
-        .eq("challenge_id", challengeId)
-        .eq("verified", false)
-        .order("created_at", { ascending: true })
-        .limit(1)
-        .single();
-
-      if (findError && findError.code !== "PGRST116") {
-        console.error("Error finding oldest unverified answer:", findError);
-        return { error: findError.message };
-      }
-
-      // 4. Si encontró uno no verificado, reemplazarlo
-      if (oldestUnverified) {
-        const { error } = await supabase
-          .from("user_after_challenge_answer")
-          .update({ 
-            answer, 
-            created_at: new Date().toISOString() 
-          })
-          .eq("id", oldestUnverified.id);
-
-        if (error) {
-          console.error("Error updating oldest answer:", error);
-          return { error: error.message };
-        }
-
-        return { data: true };
-      }
-
-      // 5. Si todos están verificados (5), descartar silenciosamente
-      // El usuario ya tiene 5 comentarios verificados - no necesita más
-      console.log(`User ${studentId} has 5 verified comments for challenge ${challengeId} - discarding new comment`);
       return { data: true };
-
     } catch (err) {
       console.error("Error in saveAdventureAnswers:", err);
       return { error: "Error al guardar respuestas de aventura" };
