@@ -699,7 +699,7 @@ export class GameContentRepository extends BaseRepository {
     challengeId: string,
     userId: string
   ): Promise<
-    RepositoryResult<{ answer: string; challengeName: string } | null>
+    RepositoryResult<{ answer: string; challengeName: string; isOwnAnswer: boolean }[]>
   > {
     try {
       const { data, error } = await supabase
@@ -713,24 +713,23 @@ export class GameContentRepository extends BaseRepository {
         `
         )
         .eq("challenge_id", challengeId)
-        .neq("student_id", userId)
         .eq("verified", true)
         .limit(10);
 
       if (error) {
-        // Si no existe configuración, no es un error, devolvemos null
+        // Si no existe configuración, no es un error, devolvemos array vacío
         if (error.code === "PGRST116") {
-          return { data: null };
+          return { data: [] };
         }
-        return this.handleError(error, "getAdventureConfig");
+        return this.handleError(error, "getAnswersChallenge");
       }
 
       return {
         data: data.map((value) => ({
           answer: value.answer,
           challengeName: value.challenge.name,
+          isOwnAnswer: value.student_id === userId,
         })),
-        error,
       };
     } catch (err) {
       return this.handleError(err, "getAdventureConfig");

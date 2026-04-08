@@ -32,7 +32,7 @@ const AnswersModal: React.FC<AnswersModalProps> = ({
 }) => {
   const [loading, setLoading] = useState(true);
   const [answers, setAnswers] = useState<
-    { answer: string; challengeName: string }[]
+    { answer: string; challengeName: string; isOwnAnswer: boolean }[]
   >([]);
   const [shuffledPseudonyms, setShuffledPseudonyms] = useState<string[]>([]);
 
@@ -55,7 +55,7 @@ const AnswersModal: React.FC<AnswersModalProps> = ({
         userId
       );
 
-      setAnswers(content.data);
+      setAnswers(content.data || []);
     } catch (error) {
       console.error("Error loading chatbox content:", error);
       toast.error("Error al cargar el contenido de ayuda");
@@ -93,18 +93,29 @@ const AnswersModal: React.FC<AnswersModalProps> = ({
           )}
           <ul className=" overflow-y-auto">
             {answers.map((value, index) => {
-              const pseudonym = shuffledPseudonyms.length > 0 
-                ? shuffledPseudonyms[index % shuffledPseudonyms.length]
-                : CREW_PSEUDONYMS[index % CREW_PSEUDONYMS.length];
+              const pseudonym = value.isOwnAnswer 
+                ? "Tú" 
+                : (shuffledPseudonyms.length > 0 
+                    ? shuffledPseudonyms[index % shuffledPseudonyms.length]
+                    : CREW_PSEUDONYMS[index % CREW_PSEUDONYMS.length]);
+              
               return (
                 <li
-                  className="odd:bg-white even:bg-gray-50 dark:odd:bg-gray-900/50 dark:even:bg-gray-950"
-                  key={value.answer}
+                  className={`${
+                    value.isOwnAnswer 
+                      ? "bg-blue-50 border-l-4 border-blue-500 dark:bg-blue-900/20 dark:border-blue-400" 
+                      : "odd:bg-white even:bg-gray-50 dark:odd:bg-gray-900/50 dark:even:bg-gray-950"
+                  } p-2`}
+                  key={`${value.answer}-${index}`}
                 >
-                  <p className="text-sm font-medium text-gray-900 dark:text-white">
-                    {pseudonym} (Respuesta {index + 1})
+                  <p className={`text-sm font-medium ${
+                    value.isOwnAnswer 
+                      ? "text-blue-700 dark:text-blue-300" 
+                      : "text-gray-900 dark:text-white"
+                  }`}>
+                    {pseudonym} {value.isOwnAnswer ? "(Tu respuesta)" : `(Respuesta ${index + 1})`}
                   </p>
-                  <p className=" text-sm text-gray-500 dark:text-gray-400">
+                  <p className="text-sm text-gray-500 dark:text-gray-400">
                     {value.answer}
                   </p>
                 </li>
