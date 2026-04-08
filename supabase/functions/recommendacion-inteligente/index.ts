@@ -447,52 +447,94 @@ Responde en formato JSON:
   }
 });
 async function generateAIRecommendations(prompt, openaiApiKey, openrouterApiKey) {
-  let model;
-  let apiUrl;
-  let apiKey;
-  let headers;
+  const freeModels = [
+    'openai/gpt-oss-20b:free',
+    'nvidia/nemotron-nano-9b-v2:free',
+    'meta-llama/llama-3.3-70b-instruct:free',
+    'qwen/qwen3-coder-480b-a35b:free'
+  ];
+
+  let content = '';
+  let lastError = null;
+
+  // Intentar con OpenRouter (múltiples modelos)
   if (openrouterApiKey) {
-    model = 'deepseek/deepseek-chat:free';
-    apiUrl = 'https://openrouter.ai/api/v1/chat/completions';
-    apiKey = openrouterApiKey;
-    headers = {
-      'Authorization': `Bearer ${apiKey}`,
-      'Content-Type': 'application/json'
-    };
-  } else if (openaiApiKey) {
-    model = 'gpt-3.5-turbo';
-    apiUrl = 'https://api.openai.com/v1/chat/completions';
-    apiKey = openaiApiKey;
-    headers = {
-      'Authorization': `Bearer ${apiKey}`,
-      'Content-Type': 'application/json'
-    };
-  } else {
-    throw new Error('No API key available');
-  }
-  const response = await fetch(apiUrl, {
-    method: 'POST',
-    headers,
-    body: JSON.stringify({
-      model,
-      messages: [
-        {
-          role: 'user',
-          content: prompt
+    for (const model of freeModels) {
+      try {
+        console.log(`🔄 Intentando con modelo: ${model}`);
+        
+        const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${openrouterApiKey}`,
+            'Content-Type': 'application/json',
+            'HTTP-Referer': 'https://timonela.app',
+            'X-Title': 'Timonela - Smart Recommendations'
+          },
+          body: JSON.stringify({
+            model,
+            messages: [{ role: 'user', content: prompt }],
+            max_tokens: 500,
+            temperature: 0.7
+          })
+        });
+
+        const data = await response.json();
+        console.log(`📊 ${model} - Status:`, response.status);
+
+        if (response.ok && !data.error) {
+          content = data.choices?.[0]?.message?.content?.trim() || '';
+          if (content) {
+            console.log(`✅ Éxito con modelo: ${model}`);
+            break;
+          }
+        } else {
+          console.log(`❌ ${model} falló:`, data.error || response.status);
+          lastError = new Error(`Status ${response.status}`);
         }
-      ],
-      max_tokens: 500,
-      temperature: 0.7
-    })
-  });
-  const data = await response.json();
-  console.log('🔍 AI API Response Status:', response.status);
-  console.log('🔍 AI API Response Data:', JSON.stringify(data, null, 2));
-  
-  if (!response.ok || data.error) {
-    throw new Error(`API error: ${JSON.stringify(data.error)}`);
+      } catch (error) {
+        console.log(`❌ Error con ${model}:`, error.message);
+        lastError = error;
+        continue;
+      }
+    }
   }
-  const content = data.choices?.[0]?.message?.content?.trim() || '{}';
+
+  // Intentar con OpenAI si OpenRouter falló
+  if (!content && openaiApiKey) {
+    try {
+      console.log('🔄 Intentando con OpenAI GPT-3.5-turbo');
+      
+      const response = await fetch('https://api.openai.com/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${openaiApiKey}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          model: 'gpt-3.5-turbo',
+          messages: [{ role: 'user', content: prompt }],
+          max_tokens: 500,
+          temperature: 0.7
+        })
+      });
+
+      const data = await response.json();
+      
+      if (response.ok && !data.error) {
+        content = data.choices?.[0]?.message?.content?.trim() || '';
+        console.log('✅ Éxito con OpenAI');
+      }
+    } catch (error) {
+      console.log('❌ Error con OpenAI:', error.message);
+      lastError = error;
+    }
+  }
+
+  if (!content) {
+    throw new Error(lastError ? lastError.message : 'All AI models failed');
+  }
+
   console.log('🔍 AI Raw Content:', content);
   
   try {

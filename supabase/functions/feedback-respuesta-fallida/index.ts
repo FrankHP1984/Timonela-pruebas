@@ -21,6 +21,7 @@ const ALLOWED_ORIGINS = [
   'https://timonela.app',
   'https://www.timonela.app',
   'http://localhost:5173',
+  'http://localhost:5174',
   'http://localhost:3000'
 ];
 
@@ -93,60 +94,107 @@ Deno.serve(async (req) => {
     console.log('Generating feedback with AI...');
     console.log('Failed questions:', failedCount, 'of', total_questions);
 
-    let model = 'gpt-3.5-turbo';
-    let apiUrl = 'https://api.openai.com/v1/chat/completions';
-    let apiKey;
-    let headers;
+    // Lista de modelos gratuitos de OpenRouter para intentar en orden
+    // Ordenados por velocidad y confiabilidad
+    const freeModels = [
+      'openai/gpt-oss-20b:free',           // 21B - Rápido y confiable
+      'nvidia/nemotron-nano-9b-v2:free',   // 9B - Muy rápido
+      'meta-llama/llama-3.3-70b-instruct:free', // 70B - Más lento pero potente
+      'qwen/qwen3-coder-480b-a35b:free'    // 480B MoE - Más lento
+    ];
 
+    let feedback = '';
+    let usedModel = '';
+    let lastError = null;
+
+    // Intentar con OpenRouter primero (múltiples modelos)
     if (openrouterApiKey) {
-      model = 'deepseek/deepseek-chat:free';
-      apiUrl = 'https://openrouter.ai/api/v1/chat/completions';
-      apiKey = openrouterApiKey;
-      headers = {
-        'Authorization': `Bearer ${apiKey}`,
-        'Content-Type': 'application/json',
-        'HTTP-Referer': 'https://timonela.app',
-        'X-Title': 'Timonela - Failed Answer Feedback'
-      };
-    } else {
-      apiKey = openaiApiKey;
-      headers = {
-        'Authorization': `Bearer ${apiKey}`,
-        'Content-Type': 'application/json'
-      };
+      for (const model of freeModels) {
+        try {
+          console.log(`Intentando con modelo: ${model}`);
+          
+          const controller = new AbortController();
+          const timeoutId = setTimeout(() => controller.abort(), 8000);
+
+          const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+            method: 'POST',
+            headers: {
+              'Authorization': `Bearer ${openrouterApiKey}`,
+              'Content-Type': 'application/json',
+              'HTTP-Referer': 'https://timonela.app',
+              'X-Title': 'Timonela - Failed Answer Feedback'
+            },
+            body: JSON.stringify({
+              model,
+              messages: [{ role: 'user', content: prompt }],
+              max_tokens: 120,
+              temperature: 0.7
+            }),
+            signal: controller.signal
+          });
+
+          clearTimeout(timeoutId);
+
+          if (response.ok) {
+            const data = await response.json();
+            feedback = data.choices?.[0]?.message?.content?.trim() || '';
+            
+            if (feedback) {
+              usedModel = model;
+              console.log(`✅ Éxito con modelo: ${model}`);
+              break; // Salir del loop si funcionó
+            }
+          } else {
+            console.log(`❌ Modelo ${model} falló con status: ${response.status}`);
+            lastError = new Error(`Status ${response.status}`);
+          }
+        } catch (error) {
+          console.log(`❌ Error con modelo ${model}:`, error.message);
+          lastError = error;
+          continue; // Intentar con el siguiente modelo
+        }
+      }
     }
 
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 8000);
+    // Si OpenRouter falló con todos los modelos, intentar con OpenAI
+    if (!feedback && openaiApiKey) {
+      try {
+        console.log('Intentando con OpenAI GPT-3.5-turbo');
+        
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 8000);
 
-    try {
-      const response = await fetch(apiUrl, {
-        method: 'POST',
-        headers,
-        body: JSON.stringify({
-          model,
-          messages: [
-            {
-              role: 'user',
-              content: prompt
-            }
-          ],
-          max_tokens: 120,
-          temperature: 0.7
-        }),
-        signal: controller.signal
-      });
+        const response = await fetch('https://api.openai.com/v1/chat/completions', {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${openaiApiKey}`,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            model: 'gpt-3.5-turbo',
+            messages: [{ role: 'user', content: prompt }],
+            max_tokens: 120,
+            temperature: 0.7
+          }),
+          signal: controller.signal
+        });
 
-      clearTimeout(timeoutId);
+        clearTimeout(timeoutId);
 
-      if (!response.ok) {
-        console.error('AI API error:', response.status);
-        throw new Error(`AI API error: ${response.status}`);
+        if (response.ok) {
+          const data = await response.json();
+          feedback = data.choices?.[0]?.message?.content?.trim() || '';
+          usedModel = 'gpt-3.5-turbo';
+          console.log('✅ Éxito con OpenAI');
+        }
+      } catch (error) {
+        console.log('❌ Error con OpenAI:', error.message);
+        lastError = error;
       }
+    }
 
-      const data = await response.json();
-      let feedback = data.choices?.[0]?.message?.content?.trim() || '';
-
+    // Si obtuvimos feedback de algún modelo, devolverlo
+    if (feedback) {
       // Truncar inteligentemente en el último espacio antes del límite
       if (feedback.length > 190) {
         const truncated = feedback.substring(0, 187);
@@ -160,7 +208,7 @@ Deno.serve(async (req) => {
       return new Response(JSON.stringify({
         feedback,
         source: 'ai',
-        model
+        model: usedModel
       }), {
         status: 200,
         headers: {
@@ -168,14 +216,14 @@ Deno.serve(async (req) => {
           ...corsHeaders
         }
       });
-
-    } catch (aiError) {
-      console.error('AI generation failed:', aiError);
+    } else {
+      // Si todos los modelos fallaron, devolver mensaje de fallback
+      console.error('All AI models failed, using fallback');
 
       return new Response(JSON.stringify({
         feedback: getFallbackMessage(mechanic_type),
         source: 'fallback',
-        error: (aiError as Error).message
+        error: lastError ? (lastError as Error).message : 'All models failed'
       }), {
         status: 200,
         headers: {

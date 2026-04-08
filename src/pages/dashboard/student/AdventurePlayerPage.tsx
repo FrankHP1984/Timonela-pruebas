@@ -1597,7 +1597,7 @@ export default function AdventurePlayerPage() {
         (resolve) =>
           setTimeout(
             () => resolve({ data: null, error: new Error("timeout") }),
-            5000
+            15000 // 15 segundos para dar tiempo al sistema de fallback con múltiples modelos
           )
       );
 
@@ -1614,11 +1614,22 @@ export default function AdventurePlayerPage() {
           },
         }),
         feedbackTimeout,
-      ]).then(({ data, error }) => {
+      ]).then((result) => {
+        console.log("🔍 Feedback API Response:", result);
+        const { data, error } = result;
+        console.log("🔍 Data:", data);
+        console.log("🔍 Error:", error);
+        
         setFeedbackLoading(false);
         if (!error && data?.feedback) {
+          console.log("✅ Using AI feedback:", data.feedback);
+          console.log("✅ Model used:", data.model);
+          console.log("✅ Source:", data.source);
           setFeedbackText(data.feedback);
         } else {
+          console.log("❌ Using fallback message");
+          console.log("❌ Reason - Error:", error);
+          console.log("❌ Reason - No data.feedback:", !data?.feedback);
           setFeedbackText(
             "¡Buen intento! Sigue practicando para mejorar. ¡Tú puedes!"
           );
